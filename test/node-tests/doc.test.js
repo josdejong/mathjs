@@ -32,11 +32,8 @@ const knownProblems = new Set([
   'parser', 'compile',
   'subset', 'squeeze', 'rotationMatrix',
   'rotate', 'reshape', 'partitionSelect', 'matrixFromFunction',
-  'matrixFromColumns', 'getMatrixDataType', 'diff', 'slu',
-  'rationalize', 'lusolve',
-  'schur', 'sylvester', 'freqz', 'round',
-  'import', 'typed',
-  'unit', 'sparse', 'matrix', 'index', 'bignumber', 'fraction', 'complex'
+  'getMatrixDataType', 'diff', 'slu', 'lusolve',
+  'schur', 'sylvester', 'freqz',
 ])
 
 let issueCount = 0
