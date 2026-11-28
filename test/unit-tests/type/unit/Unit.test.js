@@ -1260,6 +1260,22 @@ describe('Unit', function () {
       assert.strictEqual(new Unit(1, 'sqch').equals(new Unit(1, 'chain^2')), true)
     })
 
+    it('should define psi as one pound-force per square inch', function () {
+      for (const value of [1, math.bignumber(1), math.fraction(1)]) {
+        approxEqual(new Unit(value, 'psi').toNumber('Pa'), 6894.757293168362, 1e-14)
+      }
+      approxEqual(new Unit(6894.757293168362, 'Pa').toNumber('psi'), 1, 1e-14)
+      assert.strictEqual(new Unit(1, 'psi').equals(new Unit(1, 'lbf/in^2')), true)
+    })
+
+    it('should define mechanical horsepower as 550 foot pound-force per second', function () {
+      for (const value of [1, math.bignumber(1), math.fraction(1)]) {
+        approxEqual(new Unit(value, 'hp').toNumber('W'), 745.6998715822702, 1e-14)
+      }
+      approxEqual(new Unit(745.6998715822702, 'W').toNumber('hp'), 1, 1e-14)
+      assert.strictEqual(new Unit(1, 'hp').equals(new Unit(550, 'ft lbf/s')), true)
+    })
+
     it("For each built-in unit, 'name' should match key", function () {
       for (const key in Unit.UNITS) {
         if (hasOwnProperty(Unit.UNITS, key)) {
