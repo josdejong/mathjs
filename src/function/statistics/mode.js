@@ -27,6 +27,11 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
   *     median,
   *     mean
   *
+  * History:
+  *
+  *    v5.1.1  Throw an error for input containing NaN
+  *    v2.1    Created
+  *
   * @param {... *} args  A single matrix
   * @return {*} The mode of all values
   */
