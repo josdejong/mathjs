@@ -51,7 +51,7 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
       throw new Error('Cannot calculate mode of an empty array')
     }
 
-    const count = Object.create(null)
+    const count = new Map()
     let mode = []
     let max = 0
     for (let i = 0; i < values.length; i++) {
@@ -61,16 +61,15 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
         throw new Error('Cannot calculate mode of an array containing NaN values')
       }
 
-      if (!(value in count)) {
-        count[value] = 0
-      }
+      // group by the same string key as a plain object would, as before
+      const key = typeof value === 'symbol' ? value : String(value)
+      const frequency = (count.get(key) || 0) + 1
+      count.set(key, frequency)
 
-      count[value]++
-
-      if (count[value] === max) {
+      if (frequency === max) {
         mode.push(value)
-      } else if (count[value] > max) {
-        max = count[value]
+      } else if (frequency > max) {
+        max = frequency
         mode = [value]
       }
     }
