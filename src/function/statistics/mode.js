@@ -51,7 +51,7 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
       throw new Error('Cannot calculate mode of an empty array')
     }
 
-    const count = {}
+    const count = Object.create(null)
     let mode = []
     let max = 0
     for (let i = 0; i < values.length; i++) {
