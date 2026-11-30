@@ -4,6 +4,28 @@ const mode = math.mode
 const DenseMatrix = math.DenseMatrix
 
 describe('mode', function () {
+  it('should count strings that match inherited object properties', function () {
+    const keys = Object.getOwnPropertyNames(Object.prototype)
+    for (const key of keys) {
+      assert.deepStrictEqual(mode([key, key, 'other']), [key])
+      assert.deepStrictEqual(mode([key, key]), [key])
+      assert.deepStrictEqual(mode(key, 'other', key), [key])
+      assert.deepStrictEqual(mode(new DenseMatrix([key, key, 'other'])), [key])
+    }
+  })
+
+  it('should preserve tie ordering for inherited property names', function () {
+    assert.deepStrictEqual(
+      mode(['constructor', 'other', 'constructor', 'other']),
+      ['constructor', 'other']
+    )
+    assert.deepStrictEqual(
+      mode(['other', '__proto__', 'other', '__proto__']),
+      ['other', '__proto__']
+    )
+    assert.deepStrictEqual(mode(['hasOwnProperty', 'toString']), ['hasOwnProperty', 'toString'])
+  })
+
   it('should return the mode accurately for one dimensional array', function () {
     assert.deepStrictEqual(mode([1, 2.7, 3.2, 4, 2.7]), [2.7])
     assert.deepStrictEqual(mode([13, 24, 35, 46, 13]), [13])
