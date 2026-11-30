@@ -379,9 +379,22 @@ export interface MathJsInstance extends MathJsFactory {
    * @returns The created bignumber
    */
   bignumber(
-    x?: number | string | Fraction | BigNumber | bigint | Unit | boolean | null
+    x?: number | string | Fraction | BigNumber | bigint | boolean | null,
+    options?: ConversionOptions
   ): BigNumber
-  bignumber<T extends MathCollection>(x: T): T
+  bignumber(u: Unit): Unit
+  bignumber<U extends ConversionOptions>(
+    u: Unit,
+    options: U
+  ): U extends { uniformType: true } ? BigNumber : Unit
+  bignumber(u: Unit, dim: Unit | string): BigNumber
+  bignumber<T extends MathNumericType>(
+    x: MathCollection<T>
+  ): MathCollection<BigNumber>
+  bignumber<T extends MathNumericType, U extends ConversionOptions>(
+    x: MathCollection<T>,
+    options: U
+  ): U extends { uniformType: true } ? BigNumber : MathCollection<BigNumber>
 
   /**
    * Create a bigint, which can store integers with arbitrary precision.
@@ -400,7 +413,7 @@ export interface MathJsInstance extends MathJsFactory {
   bigint<T extends MathNumericType, U extends ConversionOptions>(
     x: MathCollection<T>,
     options: U
-  ): (U extends { uniformType: true } ? never : MathCollection<bigint>) | bigint
+  ): U extends { uniformType: true } ? bigint : MathCollection<bigint>
 
   /**
    * Create a boolean or convert a string or number to a boolean. In case
@@ -5224,10 +5237,21 @@ export interface MathJsChain<TValue> {
    */
   bignumber(
     this: MathJsChain<
-      number | string | Fraction | BigNumber | bigint | Unit | boolean | null
-    >
+      number | string | Fraction | BigNumber | bigint | boolean | null
+    >,
+    options?: ConversionOptions
   ): MathJsChain<BigNumber>
-  bignumber<T extends MathCollection>(this: MathJsChain<T>): MathJsChain<T>
+  bignumber(
+    this: MathJsChain<Unit>,
+    options?: ConversionOptions
+  ): MathJsChain<Unit> | MathJsChain<BigNumber>
+  bignumber<T extends MathNumericType>(
+    this: MathJsChain<MathCollection<T>>
+  ): MathJsChain<MathCollection<BigNumber>>
+  bignumber<T extends MathNumericType>(
+    this: MathJsChain<MathCollection<T>>,
+    options: ConversionOptions
+  ): MathJsChain<MathCollection<BigNumber>> | MathJsChain<BigNumber>
 
   /**
    * Create a bigint, which can store integers with arbitrary precision.

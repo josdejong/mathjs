@@ -640,6 +640,99 @@ export function digits (value) {
 }
 
 /**
+ * Generate the IEEE floating-point format decomposition of a double
+ * (Javascript `number` type)
+ * Note caution must be used interpreting the parts for zero, subnornal or
+ * non-finite numbers. In particular, exponent -1023n denotes either (plus or
+ * minus) 0 if the mantissa is 0n, and a subnormal number if the mantissa is
+ * not zero. And exponent 1024n denotes either (plus or minus) infinity if
+ * the mantissa is 0n, or a NaN otherwise.
+ * @param {number} double
+ * @return {Object} Has properties 'negative' - boolean, true if sign
+ *     bit was set; 'mantissa' -- positive bigint from 0 to 2^52-1; and
+ *     'exponent' -- bigint from -1023n to 1024n.
+ */
+const mantissaLength = 52n
+const exponentLength = 11n
+const mantissaFactor = 2n ** mantissaLength
+const exponentFactor = 2n ** exponentLength
+export function ieeeDecompose (double) {
+  const buffer = new ArrayBuffer(8)
+  const numberView = new Float64Array(buffer)
+  const bigintView = new BigUint64Array(buffer)
+  numberView[0] = double
+  const mantissa = bigintView[0] % mantissaFactor
+  const preamble = bigintView[0] >> mantissaLength
+  const negative = preamble > exponentFactor
+  const exponent = (negative ? preamble - exponentFactor : preamble) - 1023n
+  return { negative, exponent, mantissa }
+}
+
+/**
+ * Find a close rational approxiation to an IEEE double value (JavaScript
+ * number). Uses the usual continued-fraction algorithm (see
+ * https://en.wikipedia.org/wiki/Simple_continued_fraction#Calculating_continued_fraction_representations )
+ * calculating the error with respect to the original value by computing the
+ * quotient at each step. The extra division at each stage is expensive, but
+ * it's used as a mechanism to terminate the computation when no further
+ * progress towards approximating the original value is being made. There may
+ * be a better method; one could compare modified Lentz algorithm, which is
+ * what stdlib-js uses. Also, empirically sometimes one more mediant calculation
+ * after the usual termination condition actually improves the approximation,
+ * so we do that as well.
+ * Of course, by virtue of the IEEE double represenation, every number is
+ * precisely the ratio of some integer and a power of two. However, this
+ * function seeks to find a rational approximation with a much smaller
+ * denominator and numerator if possible. This partucular implementation does
+ * not come with specific optimality guarantees.
+ * @param {number} approximand
+ * @return {Array} [num, den] bigints such that num/den is a good approximation
+ *     of the approximand. Except for fewer than one in a million inputs, the
+ *     difference between num/den and the approximand will be smaller than
+ *     the approximand/2^52. Except for roughly one in a million cases,
+ *     if one computes a the ratio of two integers smaller than 2^24, calculating
+ *     rationalize on that ratio will recover the two integers.
+ */
+export function closeRational (approximand) {
+  if (isInteger(approximand)) return [BigInt(approximand), 1n]
+  const negative = approximand < 0
+  let val = negative ? -approximand : approximand
+  const orig = val
+  let p2 = 0n // prior numerator
+  let q2 = 1n // prior denominator
+  let p1 = 1n // current numerator
+  let q1 = 0n // current denominator
+  let error = 2 * val // just something big
+  const tolerance = val * 2 ** -52 // quit if we get this close
+  while (Math.abs(error) > tolerance) {
+    let a = Math.floor(val) // current coefficient
+    val = a < val ? 1 / (val - a) : 0
+    a = BigInt(a)
+    const newp = a * p1 + p2
+    const newq = a * q1 + q2
+    const newerror = orig - Number(newp) / Number(newq)
+    if (Math.abs(newerror) > Math.abs(error)) break // don't proceed if worse
+    const noHeadway = Math.abs(newerror) === Math.abs(error)
+    error = newerror
+    p2 = p1
+    q2 = q1
+    p1 = newp
+    q1 = newq
+    if (noHeadway) break
+  }
+  // Sometimes one more mediant gives a closer approximation:
+  const mp = p1 + p2
+  const mq = q1 + q2
+  const merr = Math.abs(orig - Number(mp) / Number(mq))
+  if (merr < Math.abs(error)) {
+    p1 = mp
+    q1 = mq
+  }
+  if (negative) p1 = -p1
+  return [p1, q1]
+}
+
+/**
  * Compares two floating point numbers.
  * @param {number} a - First value to compare
  * @param {number} b - Second value to compare

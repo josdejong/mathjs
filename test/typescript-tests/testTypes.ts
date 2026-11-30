@@ -80,6 +80,9 @@ Basic usage examples
   math.number(math.bigint(397), { safe: true })
   math.number(math.unit('1 in/mm'), { uniformType: true })
   math.square(math.bigint([17], { uniformType: true }) / BigInt(2))
+  math.bignumber('123e-45')
+  math.bignumber(math.bigint(512), { safe: true })
+  math.bignumber([[-Infinity]], { uniformType: true })
 
   // functions and constants
   math.round(math.e, 3)
@@ -311,8 +314,11 @@ Chaining examples
     MathJsChain<BigNumber>
   >()
   expectTypeOf(math.chain([12, 13, 14]).bignumber()).toMatchTypeOf<
-    MathJsChain<MathCollection>
+    MathJsChain<MathCollection<BigNumber>>
   >()
+  expectTypeOf(
+    math.chain(math.unit('3 cm/ft')).bignumber({ uniformType: true })
+  ).toMatchTypeOf<MathJsChain<Unit> | MathJsChain<BigNumber>>()
 
   // bigint
   expectTypeOf(math.chain(math.bigint(12))).toMatchTypeOf<MathJsChain<bigint>>()

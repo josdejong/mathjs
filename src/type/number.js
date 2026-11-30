@@ -205,18 +205,15 @@ export const createNumber = /* #__PURE__ */ factory(name, dependencies, ({ typed
       return Number(x)
     },
 
-    Fraction: function (x) {
-      return x.valueOf()
-    },
+    Fraction: _fracToNumber,
     'Fraction, Object': function (x, options) {
-      const num = x.valueOf()
-      if (options.safe) {
-        if (!Number.isFinite(num)) {
-          throw new RangeError(`over/underflow converting ${x} to number`)
-        }
-        if (x.n.toString().length > 15 || x.d.toString().length > 15) {
-          throw new RangeError(`loss of precision converting ${x} to number`)
-        }
+      if (!options.safe) return _fracToNumber(x)
+      if (x.n.toString().length > 15 || x.d.toString().length > 15) {
+        throw new RangeError(`loss of precision converting ${x} to number`)
+      }
+      const num = _fracToNumber(x, 'noUnderflow')
+      if (!Number.isFinite(num)) {
+        throw new RangeError(`over/underflow converting ${x} to number`)
       }
       return num
     },
@@ -273,4 +270,23 @@ export const createNumber = /* #__PURE__ */ factory(name, dependencies, ({ typed
   }
 
   return number
+
+  function _fracToNumber (x, noUnderflow) {
+    // return x.valueOf()
+    // work around https://github.com/rawify/Fraction.js/issues/98;
+    // can revert to the simple x.valueOf() call when that is fixed
+    let num = x.n
+    if (num === 0n) return 0 * Number(x.s)
+    let den = x.d
+    // Almost surely there is a more rapid way to get these into range:
+    while (!Number.isFinite(Number(num)) || !Number.isFinite(Number(den))) {
+      num >>= 1
+      den >>= 1
+    }
+    if (den === 0n) return Infinity * Number(x.s)
+    if (noUnderflow && num === 0n) {
+      throw new RangeError(`converting ${x} to number would underflow to 0`)
+    }
+    return Number(x.s) * Number(num) / Number(den)
+  }
 })
