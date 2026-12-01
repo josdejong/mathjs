@@ -388,10 +388,10 @@ export interface MathJsInstance extends MathJsFactory {
     options: U
   ): U extends { uniformType: true } ? BigNumber : Unit
   bignumber(u: Unit, dim: Unit | string): BigNumber
-  bignumber<T extends MathNumericType>(
+  bignumber<T extends MathScalarType | string>(
     x: MathCollection<T>
   ): MathCollection<BigNumber>
-  bignumber<T extends MathNumericType, U extends ConversionOptions>(
+  bignumber<T extends MathScalarType | string, U extends ConversionOptions>(
     x: MathCollection<T>,
     options: U
   ): U extends { uniformType: true } ? BigNumber : MathCollection<BigNumber>
@@ -407,10 +407,10 @@ export interface MathJsInstance extends MathJsFactory {
     x?: number | string | Fraction | BigNumber | bigint | boolean | null,
     options?: ConversionOptions
   ): bigint
-  bigint<T extends MathNumericType>(
+  bigint<T extends MathNumericType | string>(
     x: MathCollection<T>
   ): MathCollection<bigint>
-  bigint<T extends MathNumericType, U extends ConversionOptions>(
+  bigint<T extends MathNumericType | string, U extends ConversionOptions>(
     x: MathCollection<T>,
     options: U
   ): U extends { uniformType: true } ? bigint : MathCollection<bigint>
@@ -423,8 +423,17 @@ export interface MathJsInstance extends MathJsFactory {
    * @param x A value of any type
    * @returns The boolean value
    */
-  boolean(x: string | number | boolean | null): boolean
-  boolean(x: MathCollection): MathCollection
+  boolean(
+    x: string | number | boolean | bigint | BigNumber | Fraction | null,
+    options?: ConversionOptions // ignored
+  ): boolean
+  boolean<T extends MathNumericType | string>(
+    x: MathCollection<T>
+  ): MathCollection<boolean>
+  boolean<T extends MathNumericType | string, U extends ConversionOptions>(
+    x: MathCollection<T>,
+    options?: U
+  ): U extends { uniformType: true } ? boolean : MathCollection<boolean>
 
   /**
    * Wrap any value in a chain, allowing to perform chained operations on
@@ -5245,13 +5254,15 @@ export interface MathJsChain<TValue> {
     this: MathJsChain<Unit>,
     options?: ConversionOptions
   ): MathJsChain<Unit> | MathJsChain<BigNumber>
-  bignumber<T extends MathNumericType>(
+  bignumber<T extends MathScalarType | string>(
     this: MathJsChain<MathCollection<T>>
   ): MathJsChain<MathCollection<BigNumber>>
-  bignumber<T extends MathNumericType>(
+  bignumber<T extends MathScalarType | string, U extends ConversionOptions>(
     this: MathJsChain<MathCollection<T>>,
-    options: ConversionOptions
-  ): MathJsChain<MathCollection<BigNumber>> | MathJsChain<BigNumber>
+    options: U
+  ): U extends { uniformType: true }
+    ? MathJsChain<BigNumber>
+    : MathJsChain<MathCollection<BigNumber>>
 
   /**
    * Create a bigint, which can store integers with arbitrary precision.
@@ -5263,13 +5274,15 @@ export interface MathJsChain<TValue> {
     >,
     options?: ConversionOptions
   ): MathJsChain<bigint>
-  bigint<T extends MathNumericType>(
+  bigint<T extends MathNumericType | string>(
     this: MathJsChain<MathCollection<T>>
   ): MathJsChain<MathCollection<bigint>>
-  bigint<T extends MathNumericType>(
+  bigint<T extends MathNumericType | string, U extends ConversionOptions>(
     this: MathJsChain<MathCollection<T>>,
-    options: ConversionOptions
-  ): MathJsChain<MathCollection<bigint>> | MathJsChain<bigint>
+    options: U
+  ): U extends { uniformType: true }
+    ? MathJsChain<bigint>
+    : MathJsChain<MathCollection<bigint>>
 
   /**
    * Create a boolean or convert a string or number to a boolean. In case
@@ -5278,9 +5291,19 @@ export interface MathJsChain<TValue> {
    * When value is a matrix, all elements will be converted to boolean.
    */
   boolean(
-    this: MathJsChain<string | number | boolean | null>
+    this: MathJsChain<
+      string | number | bigint | BigNumber | Fraction | boolean | null
+    >
   ): MathJsChain<boolean>
-  boolean(this: MathJsChain<MathCollection>): MathJsChain<MathCollection>
+  boolean<T extends MathNumericType | string>(
+    this: MathJsChain<MathCollection<T>>
+  ): MathJsChain<MathCollection<boolean>>
+  boolean<T extends MathNumericType | string, U extends ConversionOptions>(
+    this: MathJsChain<MathCollection<T>>,
+    options: U
+  ): U extends { uniformType: true }
+    ? MathJsChain<boolean>
+    : MathJsChain<MathCollection<boolean>>
 
   /**
    * Create a complex value or convert a value to a complex value.
