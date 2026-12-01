@@ -3227,6 +3227,11 @@ export interface MathJsInstance extends MathJsFactory {
   mode<T extends MathScalarType>(A: T[] | T[][]): T[]
   /**
    * @param A A single matrix
+   * @returns The mode of all values, as a Matrix
+   */
+  mode(A: Matrix): Matrix
+  /**
+   * @param A A single matrix
    * @returns The mode of all values
    */
   mode(A: MathCollection): MathScalarType[]
