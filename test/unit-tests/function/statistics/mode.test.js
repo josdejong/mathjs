@@ -126,6 +126,25 @@ describe('mode', function () {
     assert.throws(function () { mode(new DenseMatrix([])) }, /empty array/)
   })
 
+  it('should count values of different types separately, in any order', function () {
+    const values = [0n, 0, math.bignumber(0), 1, 1, 1]
+    // every order of the entries gives the same mode
+    const orders = [values, values.slice().reverse(), [1, 0, 1, math.bignumber(0), 1, 0n]]
+    orders.forEach(function (order) {
+      assert.deepStrictEqual(mode(order), [1])
+      assert.deepStrictEqual(mode(new DenseMatrix(order)), new DenseMatrix([1]))
+    })
+
+    const ties = mode([math.bignumber(2), 2, 2n, 2, math.bignumber(2), 2n])
+    assert.strictEqual(ties.length, 3)
+    assert.deepStrictEqual(ties.map(x => math.typeOf(x)).sort(), ['BigNumber', 'bigint', 'number'])
+  })
+
+  it('should not count a string as equal to a number', function () {
+    assert.deepStrictEqual(mode(['1', 1, 1, '1', '1']), ['1'])
+    assert.deepStrictEqual(mode(['1', 1, 1, '1', 1]), [1])
+  })
+
   it('should return an Array for Array input and for multiple arguments', function () {
     assert.ok(Array.isArray(mode([1, 2, 2])))
     assert.ok(Array.isArray(mode(1, 2, 2)))
