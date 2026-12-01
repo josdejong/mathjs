@@ -8,6 +8,7 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
   /**
   * Computes the mode of a set of numbers or a list with values(numbers or characters).
   * If there are multiple modes, it returns a list of those values.
+  * For a Matrix as input, the result is a Matrix, otherwise it is an Array.
   *
   * Syntax:
   *
@@ -21,6 +22,7 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
   *     math.mode(1, 4, 6, 1, 6)                             // returns [1, 6]
   *     math.mode('a','a','b','c')                           // returns ["a"]
   *     math.mode(1, 1.5, 'abc')                             // returns [1, 1.5, "abc"]
+  *     math.mode(math.matrix([1, 2, 2]))                    // returns Matrix [2]
   *
   * See also:
   *
@@ -29,14 +31,19 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
   *
   * History:
   *
+  *    v16.0   Return a Matrix for Matrix input
   *    v5.1.1  Throw an error for input containing NaN
   *    v2.1    Created
   *
   * @param {... *} args  A single matrix
-  * @return {*} The mode of all values
+  * @return {Array | Matrix} The mode of all values
   */
   return typed(name, {
-    'Array | Matrix': _mode,
+    Array: _mode,
+
+    Matrix: function (matrix) {
+      return matrix.create(_mode(matrix.valueOf()), matrix.datatype())
+    },
 
     '...': function (args) {
       return _mode(args)
@@ -68,7 +75,7 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
 
       // group by the same string key as a plain object would, as before
       const key = typeof value === 'symbol' ? value : String(value)
-      const frequency = (count.get(key) || 0) + 1
+      const frequency = (count.has(key) ? count.get(key) : 0) + 1
       count.set(key, frequency)
 
       if (frequency === max) {
