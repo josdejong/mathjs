@@ -243,6 +243,14 @@ describe('ConstantNode', function () {
   it('should escape strings in toTex', function () {
     const n = new ConstantNode('space tab\tunderscore_bla$/')
 
-    assert.strictEqual(n.toTex(), '\\mathtt{"space~tab\\textbackslash{}tunderscore\\_bla\\$/"}')
+    assert.strictEqual(n.toTex(), '\\mathtt{"space~tab\\backslash{}tunderscore\\_bla\\$/"}')
+  })
+
+  it('should produce math-mode LaTeX for special characters in strings', function () {
+    assert.strictEqual(new ConstantNode('a^b').toTex(), '\\mathtt{"a\\hat{~}b"}')
+    assert.strictEqual(new ConstantNode('a~b').toTex(), '\\mathtt{"a\\sim{}b"}')
+    assert.strictEqual(new ConstantNode('a\\b').toTex(), '\\mathtt{"a\\backslash{}\\backslash{}b"}')
+    assert.strictEqual(new ConstantNode('a–b').toTex(), '\\mathtt{"a\\text{--}b"}')
+    assert.strictEqual(new ConstantNode('a—b').toTex(), '\\mathtt{"a\\text{---}b"}')
   })
 })
