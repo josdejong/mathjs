@@ -1,5 +1,5 @@
 import { deepForEach } from '../../utils/collection.js'
-import { isSparseMatrix } from '../../utils/is.js'
+import { isSparseMatrix, typeOf } from '../../utils/is.js'
 import { factory } from '../../utils/factory.js'
 
 const name = 'mode'
@@ -9,7 +9,13 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
   /**
   * Computes the mode of a set of numbers or a list with values(numbers or characters).
   * If there are multiple modes, it returns a list of those values.
-  * For a Matrix as input, the result is a Matrix, otherwise it is an Array.
+  * For a Matrix as input, the result is a 1-dimensional DenseMatrix, otherwise
+  * it is an Array.
+  *
+  * Two values are counted as the same item when they have the same type and
+  * the same string representation. Values of different types are different
+  * items, even when they are equal: for example, the number 1, the BigNumber 1
+  * and the string '1' are counted separately.
   *
   * Syntax:
   *
@@ -24,6 +30,7 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
   *     math.mode('a','a','b','c')                           // returns ["a"]
   *     math.mode(1, 1.5, 'abc')                             // returns [1, 1.5, "abc"]
   *     math.mode(math.matrix([1, 2, 2]))                    // returns Matrix [2]
+  *     math.mode(1, 1, '1')                                 // returns [1]
   *
   * See also:
   *
@@ -32,7 +39,7 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
   *
   * History:
   *
-  *    v16.0   Return a Matrix for Matrix input
+  *    v16.0   Return a Matrix for Matrix input, count values of different types separately
   *    v5.1.1  Throw an error for input containing NaN
   *    v2.1    Created
   *
@@ -74,8 +81,10 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
         throw new Error('Cannot calculate mode of an array containing NaN values')
       }
 
-      // group by the same string key as a plain object would, as before
-      const key = typeof value === 'symbol' ? value : String(value)
+      // Values are the same item when they have the same type and the same
+      // string representation, so the result does not depend on the order of
+      // the entries. A symbol is only equal to itself.
+      const key = typeof value === 'symbol' ? value : typeOf(value) + ':' + String(value)
       const frequency = (count.has(key) ? count.get(key) : 0) + times
       count.set(key, frequency)
       total += times
