@@ -1,10 +1,11 @@
-import { flatten } from '../../utils/array.js'
+import { deepForEach } from '../../utils/collection.js'
+import { isSparseMatrix } from '../../utils/is.js'
 import { factory } from '../../utils/factory.js'
 
 const name = 'mode'
-const dependencies = ['typed', 'isNaN', 'isNumeric']
+const dependencies = ['typed', 'matrix', 'isNaN', 'isNumeric']
 
-export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, isNaN: mathIsNaN, isNumeric }) => {
+export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, matrix, isNaN: mathIsNaN, isNumeric }) => {
   /**
   * Computes the mode of a set of numbers or a list with values(numbers or characters).
   * If there are multiple modes, it returns a list of those values.
@@ -39,10 +40,14 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
   * @return {Array | Matrix} The mode of all values
   */
   return typed(name, {
-    Array: _mode,
+    Array: function (array) {
+      return _mode(array)
+    },
 
-    Matrix: function (matrix) {
-      return matrix.create(_mode(matrix.valueOf()), matrix.datatype())
+    Matrix: function (m) {
+      // the result is always a 1-dimensional DenseMatrix
+      const datatype = m.datatype()
+      return datatype ? matrix(_mode(m), 'dense', datatype) : matrix(_mode(m), 'dense')
     },
 
     '...': function (args) {
@@ -51,32 +56,29 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
   })
 
   /**
-   * Calculates the mode in an 1-dimensional array
-   * @param {Array} values
+   * Calculates the mode of an Array, a Matrix, or a list of values, without
+   * flattening it first.
+   * @param {Array | Matrix} values
    * @return {Array} mode
    * @private
    */
   function _mode (values) {
-    values = flatten(values.valueOf())
-    const num = values.length
-    if (num === 0) {
-      throw new Error('Cannot calculate mode of an empty array')
-    }
-
     const count = new Map()
     let mode = []
     let max = 0
-    for (let i = 0; i < values.length; i++) {
-      const value = values[i]
+    let total = 0
 
+    // Count `times` occurrences of `value`, keeping track of the mode(s)
+    function add (value, times) {
       if (isNumeric(value) && mathIsNaN(value)) {
         throw new Error('Cannot calculate mode of an array containing NaN values')
       }
 
       // group by the same string key as a plain object would, as before
       const key = typeof value === 'symbol' ? value : String(value)
-      const frequency = (count.has(key) ? count.get(key) : 0) + 1
+      const frequency = (count.has(key) ? count.get(key) : 0) + times
       count.set(key, frequency)
+      total += times
 
       if (frequency === max) {
         mode.push(value)
@@ -84,6 +86,25 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
         max = frequency
         mode = [value]
       }
+    }
+
+    if (isSparseMatrix(values)) {
+      // visit the nonzero entries only, and add the zeros as a single count
+      let nonzeros = 0
+      values.forEach(function (value) {
+        nonzeros++
+        add(value, 1)
+      }, true)
+      const zeros = values.size().reduce((a, b) => a * b, 1) - nonzeros
+      if (zeros > 0) {
+        add(values.zero, zeros)
+      }
+    } else {
+      deepForEach(values, function (value) { add(value, 1) })
+    }
+
+    if (total === 0) {
+      throw new Error('Cannot calculate mode of an empty array')
     }
     return mode
   }
