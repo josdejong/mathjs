@@ -773,15 +773,28 @@ export interface MathJsInstance extends MathJsFactory {
    * complex number
    * @returns Returns a complex value
    */
-  complex(arg?: MathNumericType | string | PolarCoordinates): Complex
-  complex(arg?: MathCollection): MathCollection
+  complex(
+    arg?: MathNumericType | string | PolarCoordinates | CartesianComplex,
+    options?: ConversionOptions
+  ): Complex
+  complex<T extends MathNumericType | string>(
+    arg: MathCollection<T>
+  ): MathCollection<Complex>
+  complex<T extends MathNumericType | string, U extends ConversionOptions>(
+    arg: MathCollection<T>,
+    options: U
+  ): U extends { uniformType: true } ? Complex : MathCollection<Complex>
   /**
    * @param re Argument specifying the real part of the complex number
    * @param im Argument specifying the imaginary part of the complex
    * number
    * @returns Returns a complex value
    */
-  complex(re: number, im: number): Complex
+  complex(
+    re: MathNumericType | string,
+    im: MathNumericType | string,
+    options?: ConversionOptions
+  ): Complex
 
   /**
    * Create a user-defined unit and register it with the Unit type.
@@ -4693,9 +4706,19 @@ export interface Complex {
   compare(a: Complex, b: Complex): number
 }
 
-export interface PolarCoordinates {
-  r: number
-  phi: number
+export type PolarCoordinates =
+  | {
+      r: MathNumericType | string
+      phi: MathNumericType | string
+    }
+  | {
+      abs: MathNumericType | string
+      arg: MathNumericType | string
+    }
+
+export type CartesianComplex = {
+  re: MathNumericType | string
+  im: MathNumericType | string
 }
 
 export interface MathJSON {
@@ -5285,10 +5308,30 @@ export interface MathJsChain<TValue> {
    * number
    */
   complex(
-    this: MathJsChain<Complex | string | PolarCoordinates>,
-    im?: number
+    this: MathJsChain<
+      MathNumericType | string | PolarCoordinates | CartesianComplex
+    >,
+    options?: ConversionOptions
   ): MathJsChain<Complex>
-  complex(this: MathJsChain<MathCollection>): MathJsChain<MathCollection>
+  complex(
+    this: MathJsChain<MathNumericType | string>,
+    im: MathNumericType | string,
+    options?: ConversionOptions
+  ): MathJsChain<Complex>
+  complex<
+    T extends MathNumericType | string | PolarCoordinates | CartesianComplex
+  >(
+    this: MathJsChain<MathCollection<T>>
+  ): MathJsChain<MathCollection<Complex>>
+  complex<
+    T extends MathNumericType | string | PolarCoordinates | CartesianComplex,
+    U extends ConversionOptions
+  >(
+    this: MathJsChain<MathCollection<T>>,
+    options: U
+  ): U extends { uniformType: true }
+    ? MathJsChain<Complex>
+    : MathJsChain<MathCollection<Complex>>
 
   /**
    * Create a user-defined unit and register it with the Unit type.

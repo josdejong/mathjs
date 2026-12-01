@@ -88,6 +88,7 @@ Basic usage examples
   if (math.boolean([[math.bignumber()]], { uniformType: true })) {
     console.error('Default bignumber not resulting in false')
   }
+  math.complex({ abs: '13', arg: math.bignumber(12) }, { uniformType: true })
 
   // functions and constants
   math.round(math.e, 3)
@@ -363,7 +364,10 @@ Chaining examples
     MathJsChain<Complex>
   >()
   expectTypeOf(math.chain([12, 13, 14]).complex()).toMatchTypeOf<
-    MathJsChain<MathCollection>
+    MathJsChain<MathCollection<Complex>>
+  >()
+  expectTypeOf(math.chain(34).complex(BigInt(3), { safe: true })).toMatchTypeOf<
+    MathJsChain<Complex>
   >()
 
   // createUnit

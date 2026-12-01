@@ -18,6 +18,12 @@ describe('complex', function () {
     assert.deepStrictEqual(complex(123), new math.Complex(123, 0))
   })
 
+  it('should make a pair of numeric values into a complex value', function () {
+    assert.deepStrictEqual(complex(12, 3), new math.Complex(12, 3))
+    assert.deepStrictEqual(complex(math.fraction(2 / 3), 3n),
+      new math.Complex(2 / 3, 3))
+  })
+
   it('should convert a fraction into a complex value', function () {
     assert.deepStrictEqual(complex(math.fraction(123)), new math.Complex(123, 0))
   })
@@ -29,6 +35,14 @@ describe('complex', function () {
   it('should convert a big number into a complex value (downgrades to number', function () {
     assert.deepStrictEqual(complex(math.bignumber(123)), new math.Complex(123, 0))
     assert.deepStrictEqual(complex(math.bignumber(2), math.bignumber(3)), new math.Complex(2, 3))
+  })
+
+  it('should take options in converting the components to number', function () {
+    const safely = { safe: true }
+    assert.deepStrictEqual(
+      complex(math.bignumber(123), -2, safely), new math.Complex('123 - 2i'))
+    assert.throws(() => complex(2, 123456789012345678n, safely),
+      /exceeds.*max.*safe/)
   })
 
   it('should clone a complex value', function () {
@@ -64,7 +78,8 @@ describe('complex', function () {
   })
 
   it('should throw an error if called with a unit', function () {
-    assert.throws(function () { complex(math.unit('5cm')) }, /TypeError: Unexpected type of argument in function complex/)
+    assert.throws(function () { complex(math.unit('5cm')) },
+      /TypeError: real.*5 cm.*convert.*number/)
   })
 
   it('should accept two numbers as arguments', function () {
@@ -79,8 +94,9 @@ describe('complex', function () {
     assert.throws(function () { complex(2, new Date()) }, TypeError)
   })
 
-  it('should throw an error if called with more than 2 arguments', function () {
-    assert.throws(function () { complex(2, 3, 4) }, /TypeError: Too many arguments/)
+  it('should throw an error if called with incorrect arguments', function () {
+    assert.throws(function () { complex(2, 3, 4) }, TypeError)
+    assert.throws(function () { complex(2, 3, 4, 5) }, TypeError)
   })
 
   it('should LaTeX complex', function () {
