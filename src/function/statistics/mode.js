@@ -29,7 +29,6 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
   *
   * History:
   *
-  *    v5.1.1  Throw an error for input containing NaN
   *    v2.1    Created
   *
   * @param {... *} args  A single matrix
