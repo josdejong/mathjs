@@ -33,6 +33,17 @@ describe('boolean', function () {
     assert.deepStrictEqual(bool([1, 0, 1, 1]), [true, false, true, true])
   })
 
+  it('should respect uniformType option', function () {
+    assert.deepStrictEqual(bool([2n], { uniformType: true }), true)
+    assert.throws(() => bool(['0', null], { uniformType: true }),
+      /multiple entries/)
+  })
+
+  it('should convert a Fraction to boolean', function () {
+    assert.strictEqual(bool(math.fraction(1, 3)), true)
+    assert.strictEqual(bool(math.fraction(0, 7)), false)
+  })
+
   it('should convert a string into a boolean', function () {
     assert.strictEqual(bool('true'), true)
     assert.strictEqual(bool('false'), false)
@@ -55,7 +66,7 @@ describe('boolean', function () {
   })
 
   it('should throw an error if there\'s a wrong number of arguments', function () {
-    assert.throws(function () { bool(1, 2) }, /TypeError: Too many arguments/)
+    assert.throws(function () { bool(1, 2) }, TypeError)
   })
 
   it('should throw an error if used with a complex', function () {

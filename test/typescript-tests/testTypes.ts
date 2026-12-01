@@ -83,6 +83,11 @@ Basic usage examples
   math.bignumber('123e-45')
   math.bignumber(math.bigint(512), { safe: true })
   math.bignumber([[-Infinity]], { uniformType: true })
+  math.boolean('0')
+  math.boolean(-Infinity, { safe: false }) // options are ignored mostly
+  if (math.boolean([[math.bignumber()]], { uniformType: true })) {
+    console.error('Default bignumber not resulting in false')
+  }
 
   // functions and constants
   math.round(math.e, 3)
@@ -341,8 +346,11 @@ Chaining examples
   >()
   expectTypeOf(math.chain(true).boolean()).toMatchTypeOf<MathJsChain<boolean>>()
   expectTypeOf(math.chain([12, 13, 14]).boolean()).toMatchTypeOf<
-    MathJsChain<MathCollection>
+    MathJsChain<MathCollection<boolean>>
   >()
+  expectTypeOf(
+    math.chain([['1']]).boolean({ uniformType: true })
+  ).toMatchTypeOf<MathJsChain<boolean>>()
 
   // complex
   expectTypeOf(math.chain(math.complex('123'))).toMatchTypeOf<
