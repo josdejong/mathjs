@@ -4602,7 +4602,13 @@ export interface Matrix<T = MathGeneric> {
   map(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     callback: (a: any, b: number[], c: Matrix) => any,
-    skipZeros?: boolean
+    skipZeros?: boolean,
+    isUnary?: boolean
+  ): Matrix
+  map(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    callback: (a: any, b: number[], c: Matrix) => any,
+    options: { skipZeros?: boolean; unary?: boolean }
   ): Matrix
   forEach(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

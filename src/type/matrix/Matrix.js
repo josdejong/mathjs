@@ -170,11 +170,14 @@ export const createMatrixClass = /* #__PURE__ */ factory(name, dependencies, () 
    * @param {Function} callback   The callback function is invoked with three
    *                              parameters: the value of the element, the index
    *                              of the element, and the Matrix being traversed.
-   * @param {boolean} [skipZeros] Invoke callback function for non-zero values only.
+   * @param {boolean | Object} [skipZeros] Invoke callback function for non-zero values only.
+   *                              Instead of the two booleans, you can give one options object
+   *                              `{ skipZeros, unary }` with the same meaning and defaults.
+   * @param {boolean} [isUnary]   If true, the callback function is invoked with one parameter
    *
    * @return {Matrix} matrix
    */
-  Matrix.prototype.map = function (callback, skipZeros) {
+  Matrix.prototype.map = function (callback, skipZeros, isUnary) {
     // must be implemented by each of the Matrix implementations
     throw new Error('Cannot invoke map on a Matrix interface')
   }

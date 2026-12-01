@@ -1417,6 +1417,9 @@ Matrices examples
 
   // perform operations with matrices
   math.map(a, math.sqrt)
+  a.map((x) => x * 2, true, true)
+  a.map((x) => x * 2, { unary: true })
+  a.map((x) => x * 2, { skipZeros: true, unary: false })
   math.mapSlices(b, 1, math.sum)
   math.factorial(a)
   math.multinomial(a)

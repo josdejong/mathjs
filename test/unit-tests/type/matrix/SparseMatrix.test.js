@@ -1391,6 +1391,22 @@ describe('SparseMatrix', function () {
   })
 
   describe('map', function () {
+    it('should accept an options object with skipZeros and unary', function () {
+      const m = new SparseMatrix([[1, 0], [0, 4]])
+      const args = []
+      const result = m.map(function (...a) { args.push(a.length); return a[0] * 2 }, { skipZeros: true, unary: true })
+      assert.deepStrictEqual(result.valueOf(), [[2, 0], [0, 8]])
+      assert.deepStrictEqual(args, [1, 1])
+    })
+
+    it('should visit zeros and pass three arguments by default with an options object', function () {
+      const m = new SparseMatrix([[1, 0], [0, 4]])
+      const args = []
+      const result = m.map(function (...a) { args.push(a.length); return a[0] + 1 }, {})
+      assert.deepStrictEqual(result.valueOf(), [[2, 1], [1, 5]])
+      assert.deepStrictEqual(args, [3, 3, 3, 3])
+    })
+
     it('should apply the given function to all elements in the matrix', function () {
       let m, m2
 

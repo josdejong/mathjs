@@ -1,5 +1,5 @@
 // deno-lint-ignore-file no-this-alias
-import { isArray, isBigNumber, isCollection, isIndex, isMatrix, isNumber, isString, typeOf } from '../../utils/is.js'
+import { isArray, isBigNumber, isCollection, isIndex, isMatrix, isNumber, isObject, isString, typeOf } from '../../utils/is.js'
 import { arraySize, getArrayDataType, processSizesWildcard, reshape, resize, unsqueeze, validate, validateIndex, broadcastTo, get } from '../../utils/array.js'
 import { format } from '../../utils/string.js'
 import { isInteger } from '../../utils/number.js'
@@ -269,7 +269,7 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
       function _mapIndex (dim, callback) {
         // applies a callback for when the index is a Number or a Matrix
         if (isNumber(dim)) return callback(dim)
-        else return dim.map(callback, false, true).valueOf()
+        else return dim.map(callback, { unary: true }).valueOf()
       }
 
       if (isNumber(dims)) {
@@ -556,12 +556,19 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
    * @param {Function} callback   The callback function is invoked with three
    *                              parameters: the value of the element, the index
    *                              of the element, and the Matrix being traversed.
-   * @param {boolean} skipZeros   If true, the callback function is invoked only for non-zero entries
+   * @param {boolean | Object} skipZeros   If true, the callback function is invoked only for non-zero entries.
+   *                              Instead of the two booleans, you can give one options object
+   *                              `{ skipZeros, unary }` with the same meaning and defaults.
    * @param {boolean} isUnary     If true, the callback function is invoked with one parameter
    *
    * @return {DenseMatrix} matrix
    */
   DenseMatrix.prototype.map = function (callback, skipZeros = false, isUnary = false) {
+    if (arguments.length === 2 && isObject(skipZeros)) {
+      const options = skipZeros
+      skipZeros = options.skipZeros ?? false
+      isUnary = options.unary ?? false
+    }
     const me = this
     const maxDepth = me._size.length - 1
 

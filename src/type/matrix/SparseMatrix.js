@@ -1,4 +1,4 @@
-import { isArray, isBigNumber, isCollection, isIndex, isMatrix, isNumber, isString, typeOf } from '../../utils/is.js'
+import { isArray, isBigNumber, isCollection, isIndex, isMatrix, isNumber, isObject, isString, typeOf } from '../../utils/is.js'
 import { isInteger } from '../../utils/number.js'
 import { format } from '../../utils/string.js'
 import { clone, deepStrictEqual } from '../../utils/object.js'
@@ -886,11 +886,19 @@ export const createSparseMatrixClass = /* #__PURE__ */ factory(name, dependencie
    * @param {Function} callback   The callback function is invoked with three
    *                              parameters: the value of the element, the index
    *                              of the element, and the Matrix being traversed.
-   * @param {boolean} [skipZeros] Invoke callback function for non-zero values only.
+   * @param {boolean | Object} [skipZeros] Invoke callback function for non-zero values only.
+   *                              Instead of the two booleans, you can give one options object
+   *                              `{ skipZeros, unary }` with the same meaning and defaults.
+   * @param {boolean} [isUnary]   If true, the callback function is invoked with one parameter
    *
    * @return {SparseMatrix} matrix
    */
-  SparseMatrix.prototype.map = function (callback, skipZeros) {
+  SparseMatrix.prototype.map = function (callback, skipZeros = false, isUnary = false) {
+    if (arguments.length === 2 && isObject(skipZeros)) {
+      const options = skipZeros
+      skipZeros = options.skipZeros ?? false
+      isUnary = options.unary ?? false
+    }
     // check it is a pattern matrix
     if (!this._values) { throw new Error('Cannot invoke map on a Pattern only matrix') }
     // matrix instance
@@ -898,12 +906,13 @@ export const createSparseMatrixClass = /* #__PURE__ */ factory(name, dependencie
     // rows and columns
     const rows = this._size[0]
     const columns = this._size[1]
-    const fastCallback = optimizeCallback(callback, me, 'map')
+    const fastCallback = optimizeCallback(callback, me, 'map', isUnary)
     // invoke callback
-    const invoke = function (v, i, j) {
-      // invoke callback
-      return fastCallback.fn(v, [i, j], me)
-    }
+    const invoke = (isUnary || fastCallback.isUnary)
+      ? v => fastCallback.fn(v)
+      : function (v, i, j) {
+        return fastCallback.fn(v, [i, j], me)
+      }
     // invoke _map
     return _map(this, 0, rows - 1, 0, columns - 1, invoke, skipZeros)
   }

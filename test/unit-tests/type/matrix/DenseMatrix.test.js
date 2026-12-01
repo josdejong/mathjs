@@ -708,6 +708,22 @@ describe('DenseMatrix', function () {
   })
 
   describe('map', function () {
+    it('should accept an options object with unary', function () {
+      const m = new DenseMatrix([[1, 2], [3, 4]])
+      const args = []
+      const result = m.map(function (...a) { args.push(a.length); return a[0] * 2 }, { unary: true })
+      assert.deepStrictEqual(result.valueOf(), [[2, 4], [6, 8]])
+      assert.deepStrictEqual(args, [1, 1, 1, 1])
+    })
+
+    it('should call the callback with three arguments by default with an options object', function () {
+      const m = new DenseMatrix([[1, 2], [3, 4]])
+      const args = []
+      const result = m.map(function (...a) { args.push(a.length); return a[0] * 2 }, {})
+      assert.deepStrictEqual(result.valueOf(), [[2, 4], [6, 8]])
+      assert.deepStrictEqual(args, [3, 3, 3, 3])
+    })
+
     it('should apply the given function to all elements in the matrix', function () {
       let m = new DenseMatrix([
         [[1, 2], [3, 4]],
