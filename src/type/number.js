@@ -194,12 +194,10 @@ export const createNumber = /* #__PURE__ */ factory(name, dependencies, ({ typed
     'bigint, Object': function (x, options) {
       if (options.safe) {
         if (x > Number.MAX_SAFE_INTEGER) {
-          throw new TypeError('Cannot implicitly convert bigint to number: ' +
-            'value exceeds the max safe integer value (value: ' + x + ')')
+          throw new TypeError(`${x} exceeds the max safe integer value`)
         }
         if (x < Number.MIN_SAFE_INTEGER) {
-          throw new TypeError('Cannot implicitly convert bigint to number: ' +
-            'value is below the min safe integer value (value: ' + x + ')')
+          throw new TypeError(`${x} is below the min safe integer value`)
         }
       }
       return Number(x)
