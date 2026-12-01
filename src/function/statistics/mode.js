@@ -29,7 +29,6 @@ export const createMode = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
   *
   * History:
   *
-  *    v15.4   Fix counting of strings that match inherited object property names
   *    v5.1.1  Throw an error for input containing NaN
   *    v2.1    Created
   *
