@@ -95,6 +95,37 @@ describe('mode', function () {
     assert.deepStrictEqual(result, new DenseMatrix([2, 1]))
   })
 
+  it('should return the mode of a SparseMatrix as a DenseMatrix', function () {
+    // zeros are the mode
+    const zeros = mode(math.sparse([[0, 1, 0], [2, 0, 3]]))
+    assert.ok(zeros instanceof DenseMatrix)
+    assert.deepStrictEqual(zeros, new DenseMatrix([0]))
+
+    // zeros are not the mode
+    const nonzero = mode(math.sparse([[0, 4, 4], [2, 4, 3]]))
+    assert.ok(nonzero instanceof DenseMatrix)
+    assert.deepStrictEqual(nonzero, new DenseMatrix([4]))
+
+    // zeros are tied with another value
+    const tied = mode(math.sparse([[0, 5, 0], [5, 7, 1]]))
+    assert.ok(tied instanceof DenseMatrix)
+    assert.deepStrictEqual(tied.size(), [2])
+    assert.deepStrictEqual(tied.valueOf().slice().sort(), [0, 5])
+  })
+
+  it('should return the mode of a SparseMatrix without any zeros', function () {
+    assert.deepStrictEqual(mode(math.sparse([[1, 2], [2, 3]])), new DenseMatrix([2]))
+  })
+
+  it('should return the mode of a SparseMatrix with only zeros', function () {
+    assert.deepStrictEqual(mode(math.sparse([[0, 0], [0, 0]])), new DenseMatrix([0]))
+  })
+
+  it('should throw for an empty matrix or array', function () {
+    assert.throws(function () { mode([]) }, /empty array/)
+    assert.throws(function () { mode(new DenseMatrix([])) }, /empty array/)
+  })
+
   it('should return an Array for Array input and for multiple arguments', function () {
     assert.ok(Array.isArray(mode([1, 2, 2])))
     assert.ok(Array.isArray(mode(1, 2, 2)))
