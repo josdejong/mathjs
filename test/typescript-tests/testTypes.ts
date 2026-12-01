@@ -3252,6 +3252,10 @@ Match types of exact positional arguments.
   const e = math.mode(mathCollection)
   expectTypeOf(e).toMatchTypeOf<MathScalarType[]>()
   assert.deepStrictEqual(e, [1])
+
+  const f = math.mode(math.matrix([1, 2, 2]))
+  expectTypeOf(f).toMatchTypeOf<Matrix>()
+  assert.deepStrictEqual(f, math.matrix([2]))
 }
 
 /**
