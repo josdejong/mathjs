@@ -114,6 +114,8 @@ describe('range', function () {
     const matrix = bigmath.matrix
     assert.deepStrictEqual(bigmath.range('1:3'), matrix([bignumber(1), bignumber(2)]))
     assert.deepStrictEqual(bigmath.range('3:-1:0'), matrix([bignumber(3), bignumber(2), bignumber(1)]))
+    assert.deepStrictEqual(bigmath.range('1:3', true), matrix([bignumber(1), bignumber(2), bignumber(3)]))
+    assert.deepStrictEqual(bigmath.range('3:-1:0', true), matrix([bignumber(3), bignumber(2), bignumber(1), bignumber(0)]))
   })
 
   it('should throw an error when parsing a an invalid string to a bignumber range', function () {
