@@ -298,7 +298,8 @@ const latexUnits = {
   deg: '^\\circ'
 }
 
-// Same output as escape-latex with { preserveFormatting: true }
+// Adapted from escape-latex (https://github.com/dangmai/escape-latex),
+// modified to produce math-mode LaTeX
 const latexEscapes = {
   '{': '\\{',
   '}': '\\}',
@@ -318,8 +319,16 @@ const latexEscapes = {
   '\n': '\\newline{}'
 }
 
+const latexEscapePattern = new RegExp(
+  Object.keys(latexEscapes)
+    .sort((a, b) => b.length - a.length)
+    .map((key) => key.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'))
+    .join('|'),
+  'g'
+)
+
 export function escapeLatex (string) {
-  return String(string).replace(/\r\n|[{}\\#$%&^_~–— \t\n]/g, (char) => latexEscapes[char])
+  return String(string).replace(latexEscapePattern, (match) => latexEscapes[match])
 }
 
 // @param {string} name
