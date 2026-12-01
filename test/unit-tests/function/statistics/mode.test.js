@@ -10,7 +10,7 @@ describe('mode', function () {
       assert.deepStrictEqual(mode([key, key, 'other']), [key])
       assert.deepStrictEqual(mode([key, key]), [key])
       assert.deepStrictEqual(mode(key, 'other', key), [key])
-      assert.deepStrictEqual(mode(new DenseMatrix([key, key, 'other'])), [key])
+      assert.deepStrictEqual(mode(new DenseMatrix([key, key, 'other'])), new DenseMatrix([key]))
     }
   })
 
@@ -79,13 +79,24 @@ describe('mode', function () {
   */
 
   it('should return the mode of a 1D matrix', function () {
-    assert.deepStrictEqual(mode(new DenseMatrix([1, 3, 5, 2, -5, 3])), [3])
+    assert.deepStrictEqual(mode(new DenseMatrix([1, 3, 5, 2, -5, 3])), new DenseMatrix([3]))
   })
 
   it('should return the mode of a 2D matrix', function () {
     assert.deepStrictEqual(mode(new DenseMatrix([
       [1, 4, 0],
       [3, 0, 5]
-    ])), [0])
+    ])), new DenseMatrix([0]))
+  })
+
+  it('should return a Matrix for a Matrix with multiple modes', function () {
+    const result = mode(new DenseMatrix([1, 2, 2, 1]))
+    assert.ok(result instanceof DenseMatrix)
+    assert.deepStrictEqual(result, new DenseMatrix([2, 1]))
+  })
+
+  it('should return an Array for Array input and for multiple arguments', function () {
+    assert.ok(Array.isArray(mode([1, 2, 2])))
+    assert.ok(Array.isArray(mode(1, 2, 2)))
   })
 })
