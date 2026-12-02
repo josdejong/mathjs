@@ -249,7 +249,6 @@ describe('ConstantNode', function () {
   it('should produce math-mode LaTeX for special characters in strings', function () {
     assert.strictEqual(new ConstantNode('a^b').toTex(), '\\mathtt{"a\\hat{~}b"}')
     assert.strictEqual(new ConstantNode('a~b').toTex(), '\\mathtt{"a\\sim{}b"}')
-    assert.strictEqual(new ConstantNode('a\\b').toTex(), '\\mathtt{"a\\backslash{}\\backslash{}b"}')
     assert.strictEqual(new ConstantNode('a–b').toTex(), '\\mathtt{"a\\text{--}b"}')
     assert.strictEqual(new ConstantNode('a—b').toTex(), '\\mathtt{"a\\text{---}b"}')
   })

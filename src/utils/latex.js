@@ -315,20 +315,16 @@ const latexEscapes = {
   '—': '\\text{---}',
   ' ': '~',
   '\t': '\\qquad{}',
-  '\r\n': '\\newline{}',
   '\n': '\\newline{}'
 }
 
-const latexEscapePattern = new RegExp(
-  Object.keys(latexEscapes)
-    .sort((a, b) => b.length - a.length)
-    .map((key) => key.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'))
-    .join('|'),
-  'g'
-)
-
 export function escapeLatex (string) {
-  return String(string).replace(latexEscapePattern, (match) => latexEscapes[match])
+  const text = String(string).replace(/\r\n/g, '\n')
+  let result = ''
+  for (const char of text) {
+    result += hasOwnProperty(latexEscapes, char) ? latexEscapes[char] : char
+  }
+  return result
 }
 
 // @param {string} name
