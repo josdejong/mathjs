@@ -249,6 +249,8 @@ describe('ConstantNode', function () {
   it('should produce math-mode LaTeX for special characters in strings', function () {
     assert.strictEqual(new ConstantNode('a^b').toTex(), '\\mathtt{"a\\hat{~}b"}')
     assert.strictEqual(new ConstantNode('a~b').toTex(), '\\mathtt{"a\\sim{}b"}')
+    // toTex escapes the toString() form, "a\\b", where the backslash is already escaped, so it appears twice
+    assert.strictEqual(new ConstantNode('a\\b').toTex(), '\\mathtt{"a\\backslash{}\\backslash{}b"}')
     assert.strictEqual(new ConstantNode('a–b').toTex(), '\\mathtt{"a\\text{--}b"}')
     assert.strictEqual(new ConstantNode('a—b').toTex(), '\\mathtt{"a\\text{---}b"}')
   })
