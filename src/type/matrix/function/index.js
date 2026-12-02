@@ -50,7 +50,7 @@ export const createIndex = /* #__PURE__ */ factory(name, dependencies, ({ typed,
    * @return {Index}        Returns the created index
    */
   return typed(name, {
-    '...number | string | BigNumber | Range | Array | Matrix':
+    '...number | string | bigint | BigNumber | Fraction | Range | Array | Matrix':
       args => new Index(...args)
   })
 })

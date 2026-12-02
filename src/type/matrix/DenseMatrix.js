@@ -1,6 +1,9 @@
 // deno-lint-ignore-file no-this-alias
 import { IndexError } from '../../error/IndexError.js'
-import { isArray, isBigNumber, isCollection, isIndex, isMatrix, isNumber, isString, typeOf } from '../../utils/is.js'
+import {
+  isArray, isBigNumber, isCollection, isIndex, isMatrix, isNumber,
+  isRange, isString, typeOf
+} from '../../utils/is.js'
 import { arraySize, getArrayDataType, processSizesWildcard, reshape, resize, unsqueeze, validate, validateIndex, broadcastTo, get } from '../../utils/array.js'
 import { format } from '../../utils/string.js'
 import { isInteger } from '../../utils/number.js'
@@ -272,9 +275,11 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
       function _mapIndex (dim, callback) {
         // applies a callback for when the index is a Number or a Matrix
         if (isNumber(dim)) return callback(dim)
+        // Avoid turning Ranges into arrays:
+        if (isRange(dim)) return dim.map(callback)
         // We know dim matrices are 1D, so safe to get array and use faster
         // Array.map()
-        else return dim.valueOf().map(callback)
+        return dim.valueOf().map(callback)
       }
 
       if (isNumber(dims)) {
@@ -426,11 +431,15 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
       }
 
       if (depth < maxDepth) {
-        if (isNumber(range)) recursiveCallback(range, [0])
-        else range.valueOf().forEach(recursiveCallback)
+        if (isNumber(range)) recursiveCallback(range, 0)
+        else if (isRange(range)) {
+          range.forEach((ix, [i]) => recursiveCallback(ix, i))
+        } else range.valueOf().forEach(recursiveCallback)
       } else {
-        if (isNumber(range)) finalCallback(range, [0])
-        else range.valueOf().forEach(finalCallback)
+        if (isNumber(range)) finalCallback(range, 0)
+        else if (isRange(range)) {
+          range.forEach((ix, [i]) => finalCallback(ix, i))
+        } else range.valueOf().forEach(finalCallback)
       }
     }
   }

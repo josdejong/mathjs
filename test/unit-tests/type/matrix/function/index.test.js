@@ -19,15 +19,32 @@ describe('index', function () {
   })
 
   it('should create an index from bignumbers (downgrades to numbers)', function () {
-    const index = math.index(new Range(math.bignumber(2), math.bignumber(6)), math.bignumber(3))
+    const index = math.index(
+      new Range(math.bignumber(2), math.bignumber(6)),
+      [math.bignumber(5), math.bignumber(1)],
+      math.bignumber(3))
     assert.ok(index instanceof math.Index)
-    assert.deepStrictEqual(index._dimensions, [new Range(2, 6, 1), 3])
+    assert.deepStrictEqual(index._dimensions[0], new Range(2, 6, 1))
+    assert.deepStrictEqual(index._dimensions[1].valueOf(), [5, 1])
+    assert.strictEqual(index._dimensions[2], 3)
   })
 
   it('should create an index from bigints (downgrades to numbers)', function () {
-    const index = math.index(new Range(2n, 6n), 3n)
+    const index = math.index(new Range(2n, 6n), [5n, 1n], 3n)
     assert.ok(index instanceof math.Index)
-    assert.deepStrictEqual(index._dimensions, [new Range(2, 6, 1), 3])
+    assert.deepStrictEqual(index._dimensions[0], new Range(2, 6, 1))
+    assert.deepStrictEqual(index._dimensions[1].valueOf(), [5, 1])
+    assert.strictEqual(index._dimensions[2], 3)
+  })
+
+  it('should create an index from Fractions (downgrades to numbers)', function () {
+    const index = math.index(
+      new Range(math.fraction(2), math.fraction(6)),
+      [math.fraction(5), math.fraction(1)],
+      math.fraction(3))
+    assert.deepStrictEqual(index._dimensions[0], new Range(2, 6, 1))
+    assert.deepStrictEqual(index._dimensions[1].valueOf(), [5, 1])
+    assert.strictEqual(index._dimensions[2], 3)
   })
 
   it('should LaTeX index', function () {
