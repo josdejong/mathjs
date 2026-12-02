@@ -234,11 +234,13 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
       }
 
       // validate if any of the ranges in the index is out of range
-      const min = index.min()
+      // We already know that all indices are nonnegative integers,
+      // so we just need to check that the max is not too large.
       const max = index.max()
       for (let i = 0, ii = matrix._size.length; i < ii; i++) {
-        validateIndex(min[i], matrix._size[i])
-        validateIndex(max[i], matrix._size[i])
+        if (max[i] >= matrix._size[i]) {
+          throw new IndexError(max[i], matrix._size[i])
+        }
       }
 
       // retrieve submatrix
@@ -409,20 +411,26 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
     function setSubmatrixRecursive (data, submatrix, depth = 0) {
       const range = index.dimension(depth)
       const recursiveCallback = (rangeIndex, i) => {
-        validateIndex(rangeIndex, data.length)
-        setSubmatrixRecursive(data[rangeIndex], submatrix[i[0]], depth + 1)
+        // we already know all indices are nonnegative integers, so
+        // just check they are not too large:
+        if (rangeIndex >= data.length) {
+          throw new IndexError(rangeIndex, data.length)
+        }
+        setSubmatrixRecursive(data[rangeIndex], submatrix[i], depth + 1)
       }
       const finalCallback = (rangeIndex, i) => {
-        validateIndex(rangeIndex, data.length)
-        data[rangeIndex] = submatrix[i[0]]
+        if (rangeIndex >= data.length) {
+          throw new IndexError(rangeIndex, data.length)
+        }
+        data[rangeIndex] = submatrix[i]
       }
 
       if (depth < maxDepth) {
         if (isNumber(range)) recursiveCallback(range, [0])
-        else range.forEach(recursiveCallback)
+        else range.valueOf().forEach(recursiveCallback)
       } else {
         if (isNumber(range)) finalCallback(range, [0])
-        else range.forEach(finalCallback)
+        else range.valueOf().forEach(finalCallback)
       }
     }
   }
