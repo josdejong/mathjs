@@ -146,6 +146,14 @@ describe('parser', function () {
     assert.throws(() => parser.set('@specialChar', 5), /Invalid variable name/)
   })
 
+  it('should not set a reserved keyword as variable', function () {
+    const parser = new Parser()
+
+    assert.throws(() => parser.set('end', 5), /Invalid variable name/)
+    assert.strictEqual(parser.get('end'), undefined)
+    assert.strictEqual(parser.evaluate('2 + 3'), 5)
+  })
+
   describe('security', function () {
     it('should return undefined when accessing what appears to be inherited properties', function () {
       try {
