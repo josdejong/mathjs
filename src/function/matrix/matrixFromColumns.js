@@ -24,7 +24,7 @@ export const createMatrixFromColumns = /* #__PURE__ */ factory(name, dependencie
    *    matrix, matrixFromRows, matrixFromFunction, zeros
    *
    * @param {... Array | Matrix} cols Multiple columns
-   * @return { number[][] | Matrix } if at least one of the arguments is an array, an array will be returned
+   * @return { number[][] | Matrix } a Matrix if at least one argument is a Matrix, otherwise an array
    */
   return typed(name, {
     '...Array': function (arr) {
