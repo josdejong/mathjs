@@ -1,4 +1,7 @@
-import { isArray, isMatrix, isRange, isNumber, isString } from '../../utils/is.js'
+import { IndexError } from '../../error/IndexError.js'
+import {
+  isArray, isBigNumber, isFraction, isMatrix, isNumber, isRange, isString
+} from '../../utils/is.js'
 import { clone } from '../../utils/object.js'
 import { isInteger } from '../../utils/number.js'
 import { factory } from '../../utils/factory.js'
@@ -40,40 +43,64 @@ export const createIndexClass = /* #__PURE__ */ factory(name, dependencies, ({ I
 
     for (let i = 0, ii = ranges.length; i < ii; i++) {
       const arg = ranges[i]
-      const argIsArray = isArray(arg)
-      const argIsMatrix = isMatrix(arg)
       const argType = typeof arg
       let sourceSize = null
-      if (isRange(arg)) {
+      if (argType === 'number') {
+        // shortcut most common case first
+        if (arg < 0 || !isInteger(arg)) throw new IndexError(arg, 0, Infinity)
         this._dimensions.push(arg)
+        this._sourceSize.push(sourceSize)
+        continue
+      }
+      if (isRange(arg)) {
         this._isScalar = false
-      } else if (argIsArray || argIsMatrix) {
+        this._dimensions.push(arg)
+        this._sourceSize.push(sourceSize)
+        continue
+      }
+      if (isArray(arg) || isMatrix(arg)) {
         // create matrix
-        let m
         this._isScalar = false
-
-        if (getMatrixDataType(arg) === 'boolean') {
-          if (argIsArray) m = _createImmutableMatrix(_booleansArrayToNumbersForIndex(arg).valueOf())
-          if (argIsMatrix) m = _createImmutableMatrix(_booleansArrayToNumbersForIndex(arg._data).valueOf())
+        let dataType = getMatrixDataType(arg)
+        let nums
+        if (dataType === 'number') {
+          nums = arg.valueOf()
+        } else if (dataType === 'boolean') {
+          nums = _booleansArrayToNumbersForIndex(arg.valueOf())
           sourceSize = arg.valueOf().length
         } else {
-          m = _createImmutableMatrix(arg.valueOf())
+          if (dataType === 'mixed') dataType = undefined
+          nums = arg.valueOf().map(i => _numberifyIndex(i, dataType))
         }
-
-        this._dimensions.push(m)
-      } else if (argType === 'number') {
-        this._dimensions.push(arg)
-      } else if (argType === 'bigint') {
-        this._dimensions.push(Number(arg))
-      } else if (argType === 'string') {
+        nums.forEach(n => {
+          if (n < 0 || !isInteger(n)) throw new IndexError(n, 0, Infinity)
+        })
+        this._dimensions.push(_createImmutableMatrix(nums))
+        this._sourceSize.push(sourceSize)
+        continue
+      }
+      if (argType === 'string') {
         // object property (arguments.count should be 1)
         this._dimensions.push(arg)
-      } else {
-        throw new TypeError('Dimension must be an Array, Matrix, number, bigint, string, or Range')
+        this._sourceSize.push(sourceSize)
+        continue
       }
+      const num = _numberifyIndex(arg, argType)
+      if (num < 0 || !isInteger(num)) throw new IndexError(num, 0, Infinity)
+      this._dimensions.push(num)
       this._sourceSize.push(sourceSize)
       // TODO: implement support for wildcard '*'
     }
+  }
+
+  function _numberifyIndex (i, dataType) {
+    if (!dataType) dataType = typeof i
+    if (dataType === 'bigint') return Number(i)
+    if (dataType === 'BigNumber' || isBigNumber(i)) return i.toNumber()
+    if (dataType === 'Fraction' || isFraction(i)) return i.valueOf()
+    throw new TypeError(
+      'Indices must be number, bigint, BigNumber, Fraction, or string, not ' +
+        dataType)
   }
 
   /**
@@ -82,17 +109,13 @@ export const createIndexClass = /* #__PURE__ */ factory(name, dependencies, ({ I
   Index.prototype.type = 'Index'
   Index.prototype.isIndex = true
 
+  /* NOTE: must be called with an array of integer numbers */
   function _createImmutableMatrix (arg) {
-    // loop array elements
-    for (let i = 0, l = arg.length; i < l; i++) {
-      if (!isNumber(arg[i]) || !isInteger(arg[i])) {
-        throw new TypeError('Index parameters must be positive integer numbers')
-      }
-    }
     // create matrix
     const matrix = new ImmutableDenseMatrix()
     matrix._data = arg
     matrix._size = [arg.length]
+    matrix._datatype = 'number'
     return matrix
   }
 

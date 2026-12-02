@@ -10,7 +10,7 @@ describe('IndexError', function () {
     assert.strictEqual(err.index, 5)
     assert.strictEqual(err.min, 0)
     assert.strictEqual(err.max, undefined)
-    assert.strictEqual(err.toString(), 'IndexError: Index out of range (5)')
+    assert.strictEqual(err.toString(), 'IndexError: Invalid Index (5)')
   })
 
   it('should construct an IndexError without min and max (2)', function () {

@@ -1,4 +1,3 @@
-import { isBigNumber, isMatrix, isArray } from '../../../utils/is.js'
 import { factory } from '../../../utils/factory.js'
 
 const name = 'index'
@@ -16,10 +15,10 @@ export const createIndex = /* #__PURE__ */ factory(name, dependencies, ({ typed,
    *
    * Where each range can be any of:
    *
-   * - A number
+   * - A numeric value (number, bigint, BigNumber, or Fraction)
    * - A string for getting/setting an object property
    * - An instance of `Range`
-   * - A one-dimensional Array or a Matrix with numbers or booleans
+   * - A one-dimensional Array or Matrix with numeric values or booleans
    *
    * Indexes must be zero-based, integer numbers.
    *
@@ -39,33 +38,19 @@ export const createIndex = /* #__PURE__ */ factory(name, dependencies, ({ typed,
    *
    * History:
    *
-   *    v?      Created
+   *    v15.4   Added support for Fraction indices, and non-`number` indices
+   *            within Arrays/Matrices
+   *    v11.10  Added support for arrays of booleans as indices.
    *    v2      Dropped support for `[start, end, step]` arguments in favor
    *            of lists of arbitrary values; added support for Range
    *            objects.
-   *    v11.10  Added support for arrays of booleans as indices.
+   *    v0.5    Created
    *
    * @param {...*} ranges   Zero or more ranges or numbers.
    * @return {Index}        Returns the created index
    */
   return typed(name, {
-    '...number | string | BigNumber | Range | Array | Matrix': function (args) {
-      const ranges = args.map(function (arg) {
-        if (isBigNumber(arg)) {
-          return arg.toNumber() // convert BigNumber to Number
-        } else if (isArray(arg) || isMatrix(arg)) {
-          return arg.map(function (elem) {
-            // convert BigNumber to Number
-            return isBigNumber(elem) ? elem.toNumber() : elem
-          })
-        } else {
-          return arg
-        }
-      })
-
-      const res = new Index()
-      Index.apply(res, ranges)
-      return res
-    }
+    '...number | string | BigNumber | Range | Array | Matrix':
+      args => new Index(...args)
   })
 })

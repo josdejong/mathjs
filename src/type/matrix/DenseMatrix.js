@@ -1,4 +1,5 @@
 // deno-lint-ignore-file no-this-alias
+import { IndexError } from '../../error/IndexError.js'
 import { isArray, isBigNumber, isCollection, isIndex, isMatrix, isNumber, isString, typeOf } from '../../utils/is.js'
 import { arraySize, getArrayDataType, processSizesWildcard, reshape, resize, unsqueeze, validate, validateIndex, broadcastTo, get } from '../../utils/array.js'
 import { format } from '../../utils/string.js'
@@ -269,7 +270,9 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
       function _mapIndex (dim, callback) {
         // applies a callback for when the index is a Number or a Matrix
         if (isNumber(dim)) return callback(dim)
-        else return dim.map(callback).valueOf()
+        // We know dim matrices are 1D, so safe to get array and use faster
+        // Array.map()
+        else return dim.valueOf().map(callback)
       }
 
       if (isNumber(dims)) {
@@ -279,12 +282,18 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
       }
       if (depth < maxDepth) {
         return _mapIndex(dims, dimIndex => {
-          validateIndex(dimIndex, data.length)
+          // indices were checked to be nonnegative integers when created,
+          // so all that remains to check is they are not too large.
+          if (dimIndex >= data.length) {
+            throw new IndexError(dimIndex, data.length)
+          }
           return getSubmatrixRecursive(data[dimIndex], depth + 1)
         })
       } else {
         return _mapIndex(dims, dimIndex => {
-          validateIndex(dimIndex, data.length)
+          if (dimIndex >= data.length) {
+            throw new IndexError(dimIndex, data.length)
+          }
           return data[dimIndex]
         })
       }
