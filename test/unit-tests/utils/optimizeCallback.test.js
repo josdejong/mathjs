@@ -64,6 +64,17 @@ describe('utils.optimizeCallback', function () {
       assert.strictEqual(optimizedTypedTernary.isUnary, true)
     })
 
+    it('should not treat a plain function as unary when isUnary is set to false', function () {
+      assert.strictEqual(optimizeCallback(unaryCallback, arrayOfNumbers, name, false).isUnary, false)
+      assert.strictEqual(optimizeCallback(unaryCallback, matrixOfNumbers, name, false).isUnary, false)
+    })
+
+    it('should decide unary from callback.length for plain functions', function () {
+      assert.strictEqual(optimizeCallback((x, i = 0) => x, arrayOfNumbers, name).isUnary, true)
+      assert.strictEqual(optimizeCallback((...args) => args[0], arrayOfNumbers, name).isUnary, false)
+      assert.strictEqual(optimizeCallback(function () { return arguments[0] }, arrayOfNumbers, name).isUnary, false)
+    })
+
     it('should run the optimized callback', function () {
       const optimizedUnary = optimizeCallback(unaryCallback, arrayOfNumbers, name)
       const args = [1, [2, 2], [3]]

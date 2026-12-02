@@ -7,7 +7,8 @@ import { typeOf as _typeOf } from './is.js'
  * @param {Function} callback The original callback function to simplify.
  * @param {Array|Matrix} array The array that will be used with the callback function.
  * @param {string} name The name of the function that is using the callback.
- * @param {boolean} isUnary If true, the callback function is unary and will be optimized as such.
+ * @param {boolean} [isUnary] If true, call the callback with one argument. If false, call it with
+ *   all arguments. If undefined, a plain function is unary when `callback.length === 1`.
  * @returns {Object} Returns an object with properties `isUnary` and `fn`.
  */
 export function optimizeCallback (callback, array, name, isUnary) {
@@ -44,11 +45,10 @@ export function optimizeCallback (callback, array, name, isUnary) {
     }
     return { isUnary: false, fn: (...args) => _tryFunctionWithArgs(fastCallback, args, name, callback.name) }
   }
-  if (isUnary) {
-    return { isUnary, fn: callback }
-  } else {
-    return { isUnary: _findIfCallbackIsUnary(callback), fn: callback }
+  if (isUnary === undefined) {
+    isUnary = callback.length === 1
   }
+  return { isUnary, fn: callback }
 }
 
 export function findFirst (array) {
@@ -86,32 +86,6 @@ function _findSingleSignatureWithArity (callback, arity) {
   if (matchingFunctions.length === 1) {
     return matchingFunctions[0]
   }
-}
-
-/**
- * Determines if a given callback function is unary (i.e., takes exactly one argument).
- *
- * This function checks the following conditions to determine if the callback is unary:
- * 1. The callback function should have exactly one parameter.
- * 2. The callback function should not use the `arguments` object.
- * 3. The callback function should not use rest parameters (`...`).
- * If in doubt, this function shall return `false` to be safe
- *
- * @param {Function} callback - The callback function to be checked.
- * @returns {boolean} - Returns `true` if the callback is unary, otherwise `false`.
- */
-function _findIfCallbackIsUnary (callback) {
-  if (callback.length !== 1) return false
-
-  const callbackStr = callback.toString()
-  // Check if the callback function uses `arguments`
-  if (/arguments/.test(callbackStr)) return false
-
-  // Extract the parameters of the callback function
-  const paramsStr = callbackStr.match(/\(.*?\)/)
-  // Check if the callback function uses rest parameters
-  if (/\.\.\./.test(paramsStr)) return false
-  return true
 }
 
 function _findNumberOfArgumentsTyped (callback, value, index, array) {

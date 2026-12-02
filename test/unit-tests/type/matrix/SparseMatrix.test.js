@@ -1391,6 +1391,20 @@ describe('SparseMatrix', function () {
   })
 
   describe('map', function () {
+    it('should call a callback with one parameter with one argument by default', function () {
+      const m = new SparseMatrix([[1, 0], [0, 4]])
+      const args = []
+      const result = m.map(function (x) { args.push(arguments.length); return x * 2 }, true)
+      assert.deepStrictEqual(result.valueOf(), [[2, 0], [0, 8]])
+      assert.deepStrictEqual(args, [1, 1])
+    })
+
+    it('should pass the index to a callback with one parameter when unary is false', function () {
+      const m = new SparseMatrix([[1, 0], [0, 4]])
+      const result = m.map((x, index = [0, 0]) => index[0] * 10 + index[1] + 1, { unary: false })
+      assert.deepStrictEqual(result.valueOf(), [[1, 2], [11, 12]])
+    })
+
     it('should accept an options object with skipZeros and unary', function () {
       const m = new SparseMatrix([[1, 0], [0, 4]])
       const args = []
