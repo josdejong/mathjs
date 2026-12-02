@@ -1452,17 +1452,24 @@ Matrices examples
       (i: number[]) => math.fraction(i[0], i[1] + 1),
       'dense'
     )
-    const j: number[][] = math.matrixFromRows(
+    const j: Matrix = math.matrixFromRows(
       [1, 2, 3],
       math.matrix([[4], [5], [6]])
     )
-    assert.strictEqual(j[1][2], 6)
+    assert.deepStrictEqual(j.toArray(), [
+      [1, 2, 3],
+      [4, 5, 6]
+    ])
     const _k: Matrix = math.matrixFromRows(f, math.row(h, 1))
-    const l: number[][] = math.matrixFromColumns(
+    const l: Matrix = math.matrixFromColumns(
       [1, 2, 3],
       math.matrix([[4], [5], [6]])
     )
-    assert.strictEqual(l[2][1], 6)
+    assert.deepStrictEqual(l.toArray(), [
+      [1, 4],
+      [2, 5],
+      [3, 6]
+    ])
     const _m: Matrix = math.matrixFromColumns(f, math.row(h, 1))
   }
 
