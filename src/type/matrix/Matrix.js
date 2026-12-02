@@ -173,8 +173,7 @@ export const createMatrixClass = /* #__PURE__ */ factory(name, dependencies, () 
    * @param {boolean | Object} [skipZeros] Invoke callback function for non-zero values only.
    *                              Instead of the two booleans, you can give one options object
    *                              `{ skipZeros, unary }` with the same meaning and defaults.
-   * @param {boolean} [isUnary]   If true, the callback function is invoked with one parameter.
-   *                              Default: true when `callback.length === 1`, else false.
+   * @param {boolean} [isUnary]   If true, the callback function is invoked with one parameter
    *
    * @return {Matrix} matrix
    */

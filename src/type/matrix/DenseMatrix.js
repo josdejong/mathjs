@@ -559,16 +559,15 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
    * @param {boolean | Object} skipZeros   If true, the callback function is invoked only for non-zero entries.
    *                              Instead of the two booleans, you can give one options object
    *                              `{ skipZeros, unary }` with the same meaning and defaults.
-   * @param {boolean} isUnary     If true, the callback function is invoked with one parameter.
-   *                              Default: true when `callback.length === 1`, else false.
+   * @param {boolean} isUnary     If true, the callback function is invoked with one parameter
    *
    * @return {DenseMatrix} matrix
    */
-  DenseMatrix.prototype.map = function (callback, skipZeros = false, isUnary) {
+  DenseMatrix.prototype.map = function (callback, skipZeros = false, isUnary = false) {
     if (arguments.length === 2 && isObject(skipZeros)) {
       const options = skipZeros
       skipZeros = options.skipZeros ?? false
-      isUnary = options.unary
+      isUnary = options.unary ?? false
     }
     const me = this
     const maxDepth = me._size.length - 1
@@ -580,7 +579,7 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
 
     const result = me.create(undefined, me._datatype)
     result._size = me._size
-    if (fastCallback.isUnary) {
+    if (isUnary || fastCallback.isUnary) {
       result._data = iterateUnary(me._data)
       return result
     }
@@ -638,7 +637,7 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
    * @param {boolean} skipZeros   If true, the callback function is invoked only for non-zero entries
    * @param {boolean} isUnary     If true, the callback function is invoked with one parameter
    */
-  DenseMatrix.prototype.forEach = function (callback, skipZeros = false, isUnary) {
+  DenseMatrix.prototype.forEach = function (callback, skipZeros = false, isUnary = false) {
     const me = this
     const maxDepth = me._size.length - 1
 
@@ -646,7 +645,7 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
 
     const fastCallback = optimizeCallback(callback, me, 'map', isUnary)
     const fastCallbackFn = fastCallback.fn
-    if (fastCallback.isUnary) {
+    if (isUnary || fastCallback.isUnary) {
       iterateUnary(me._data)
       return
     }

@@ -889,16 +889,15 @@ export const createSparseMatrixClass = /* #__PURE__ */ factory(name, dependencie
    * @param {boolean | Object} [skipZeros] Invoke callback function for non-zero values only.
    *                              Instead of the two booleans, you can give one options object
    *                              `{ skipZeros, unary }` with the same meaning and defaults.
-   * @param {boolean} [isUnary]   If true, the callback function is invoked with one parameter.
-   *                              Default: true when `callback.length === 1`, else false.
+   * @param {boolean} [isUnary]   If true, the callback function is invoked with one parameter
    *
    * @return {SparseMatrix} matrix
    */
-  SparseMatrix.prototype.map = function (callback, skipZeros = false, isUnary) {
+  SparseMatrix.prototype.map = function (callback, skipZeros = false, isUnary = false) {
     if (arguments.length === 2 && isObject(skipZeros)) {
       const options = skipZeros
       skipZeros = options.skipZeros ?? false
-      isUnary = options.unary
+      isUnary = options.unary ?? false
     }
     // check it is a pattern matrix
     if (!this._values) { throw new Error('Cannot invoke map on a Pattern only matrix') }
@@ -909,7 +908,7 @@ export const createSparseMatrixClass = /* #__PURE__ */ factory(name, dependencie
     const columns = this._size[1]
     const fastCallback = optimizeCallback(callback, me, 'map', isUnary)
     // invoke callback
-    const invoke = fastCallback.isUnary
+    const invoke = (isUnary || fastCallback.isUnary)
       ? v => fastCallback.fn(v)
       : function (v, i, j) {
         return fastCallback.fn(v, [i, j], me)
