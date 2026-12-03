@@ -135,10 +135,12 @@ describe('number', function () {
 
   it('should throw an error if called with a complex number', function () {
     assert.throws(function () { number(math.complex(2, 3)) }, TypeError)
+    assert.throws(function () { number(math.complex(2, 3), safely) }, TypeError)
   })
 
   it('unless it happens to correspond to a real number', function () {
     assert.strictEqual(number(math.complex(-4.25, 0)), -4.25)
+    assert.strictEqual(number(math.complex(-4.25, 0), safely), -4.25)
   })
 
   it('should throw an error with wrong type of arguments', function () {

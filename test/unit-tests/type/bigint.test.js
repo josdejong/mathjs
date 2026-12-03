@@ -77,10 +77,15 @@ describe('bigint', function () {
 
   it('should respect the safe option', function () {
     const bigsafe = val => bigint(val, { safe: true })
+    assert.throws(() => bigsafe(6.28), /RangeError: 6.28.*not.*integer/)
+    assert.strictEqual(bigint(6.28, { safe: true, round: 'ceil' }),
+      7n)
     assert.throws(() => bigsafe(3 ** 50), RangeError)
     assert.throws(() => bigsafe((-5) ** 49), RangeError)
     assert.throws(() => bigsafe(math.bignumber(11).pow(64)), RangeError)
     assert.throws(() => bigsafe(math.bignumber(-12).pow(63)), RangeError)
+    assert.throws(() => bigsafe(math.complex(1, 2)),
+      /RangeError:.*[Cc]omplex.*imaginary/)
     assert.strictEqual(
       bigsafe(Number.MAX_SAFE_INTEGER - 1),
       BigInt(Number.MAX_SAFE_INTEGER) - 1n)
@@ -93,6 +98,7 @@ describe('bigint', function () {
     const bigNegString = '-' + bigPosString
     assert.strictEqual(
       bigsafe(math.bignumber(bigNegString)), BigInt(bigNegString))
+    assert.strictEqual(bigsafe(math.complex(4, 0)), 4n)
   })
 
   it('should respect round: throw', function () {

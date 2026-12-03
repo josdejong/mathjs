@@ -14,6 +14,7 @@ describe('bignumber', function () {
     const a1 = bignumber(0.1)
     assert.ok(a1 instanceof BigNumber)
     assert.strictEqual(a1.valueOf(), '0.1')
+    assert.deepStrictEqual(bignumber(math.tau), BigNumber(math.tau.toString()))
 
     // from Fraction
     const a2 = bignumber(math.fraction(0.1))
@@ -95,6 +96,7 @@ describe('bignumber', function () {
     assert.throws(() => bignumber(Number.MAX_SAFE_INTEGER + 3, safely),
       /9007199254740994.*illusory precision/)
     assert.throws(() => bignumber(1234567.123456, safely), /illusory precision/)
+    assert.throws(() => bignumber(math.tau, safely), /illusory precision/)
     // And now: 0b111111111111111.0101010101010101
     binnum = 0b111111111111111 + 0b101010101010101 / 2 ** 16
     assert.throws(() => bignumber(binnum, safely), /illusory precision/)
