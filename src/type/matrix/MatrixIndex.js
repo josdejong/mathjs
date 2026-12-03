@@ -1,6 +1,6 @@
 import { IndexError } from '../../error/IndexError.js'
 import {
-  isArray, isBigNumber, isFraction, isMatrix, isNumber, isRange, isString
+  isBigNumber, isCollection, isFraction, isNumber, isRange, isString
 } from '../../utils/is.js'
 import { clone } from '../../utils/object.js'
 import { isInteger } from '../../utils/number.js'
@@ -58,7 +58,7 @@ export const createIndexClass = /* #__PURE__ */ factory(name, dependencies, ({ I
         this._sourceSize.push(sourceSize)
         continue
       }
-      if (isArray(arg) || isMatrix(arg)) {
+      if (isCollection(arg)) {
         // create matrix
         this._isScalar = false
         let dataType = getMatrixDataType(arg)
