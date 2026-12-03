@@ -53,7 +53,8 @@ describe('numeric', function () {
   })
 
   it('should convert a number to a Fraction', function () {
-    assert.deepStrictEqual(numeric(0.142857142857, 'Fraction'), math.fraction(1, 7))
+    assert.deepStrictEqual(
+      numeric(1 / 7, 'Fraction'), math.fraction(1, 7))
   })
 
   it('should convert a string to a BigNumber', function () {

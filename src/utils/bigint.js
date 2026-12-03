@@ -35,7 +35,7 @@ export function promoteLogarithm (log16, numberLog, config, cplx) {
 export function bits (n) {
   let b = 0n
   while (++b && (n >>= 1n)) {
-    // nothing to do, all the code is in the condition
+    if (n === -1n) break // for some reason, -1n >> 1n  is -1n
   }
   return b
 }

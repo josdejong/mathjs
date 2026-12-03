@@ -162,12 +162,12 @@ export const createBigint = /* #__PURE__ */ factory(name, dependencies, ({ typed
       if (unsafe) {
         throw new RangeError(
           `${valType} ${value} outside of safe range [${lower}, ${upper}] ` +
-          'for conversion to bigint.')
+          'for conversion to bigint')
       }
     }
     if (!isInteger(value)) {
       if (options.round === 'throw') {
-        throw new RangeError(`${value} is not an integer.`)
+        throw new RangeError(`${value} is not an integer`)
       }
       value = rounders[options.round](value)
     }
