@@ -25,3 +25,17 @@ export function promoteLogarithm (log16, numberLog, config, cplx) {
     return cplx(b.toNumber())
   }
 }
+
+/**
+ * Return the minimum number of bits required to encode a given bigint n,
+ * which is to say, the floor of log_2(abs(n)) + 1.
+ * @param {bigint} n  a bigint value
+ * @returns {bigint} the minimum number of bits to encode n, ignoring sign.
+ */
+export function bits (n) {
+  let b = 0n
+  while (++b && (n >>= 1n)) {
+    if (n === -1n) break // for some reason, -1n >> 1n  is -1n
+  }
+  return b
+}

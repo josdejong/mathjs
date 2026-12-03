@@ -3,6 +3,8 @@ import assert from 'assert'
 
 import {
   digits,
+  ieeeDecompose,
+  closeRational,
   format,
   isInteger,
   nearlyEqual,
@@ -13,6 +15,8 @@ import {
   toFixed,
   toPrecision
 } from '../../../src/utils/number.js'
+
+import { tau } from '../../../src/plain/number/index.js'
 
 describe('number', function () {
   it('isInteger', function () {
@@ -54,6 +58,22 @@ describe('number', function () {
     assert.strictEqual(digits(1120.5e+50), 5)
     assert.strictEqual(digits(120.52e-50), 5)
     assert.strictEqual(digits(Math.PI), 16)
+  })
+
+  it('should compute the IEEE representation of a number', function () {
+    assert.deepStrictEqual(ieeeDecompose(-6),
+      { negative: true, exponent: 2n, mantissa: 2251799813685248n })
+    assert.deepStrictEqual(ieeeDecompose(Infinity),
+      { negative: false, exponent: 1024n, mantissa: 0n })
+    assert.deepStrictEqual(ieeeDecompose(0),
+      { negative: false, exponent: -1023n, mantissa: 0n })
+  })
+
+  it('should find close rational approximations of a number', function () {
+    assert.deepStrictEqual(closeRational(1 / 3), [1n, 3n])
+    assert.deepStrictEqual(closeRational(-123456789012345),
+      [-123456789012345n, 1n])
+    assert.deepStrictEqual(closeRational(tau), [80143857n, 12755291n])
   })
 
   it('should format a number using toFixed', function () {

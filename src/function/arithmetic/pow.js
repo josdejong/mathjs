@@ -117,7 +117,7 @@ export const createPow = /* #__PURE__ */ factory(name, dependencies, ({ typed, c
     if (config.predictable && !isInteger(y) && x < 0) {
       // Check to see if y can be represented as a fraction
       try {
-        const yFrac = fraction(y)
+        const yFrac = fraction(y, { safe: true })
         const yNum = number(yFrac)
         if (y === yNum || Math.abs((y - yNum) / y) < 1e-14) {
           if (yFrac.d % 2n === 1n) {
