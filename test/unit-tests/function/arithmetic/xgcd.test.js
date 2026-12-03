@@ -86,7 +86,19 @@ describe('xgcd', function () {
     assert.deepStrictEqual(xgcd(big(2), big(-5)), [big(1), big(-2), big(-1)])
     assert.deepStrictEqual(xgcd(big(-2), big(5)), [big(1), big(2), big(1)])
     assert.deepStrictEqual(xgcd(big(-2), big(-5)), [big(1), big(2), big(-1)])
-    assert.deepStrictEqual(xgcd(big(1), big(-2)), [big(1), big(-1), big(-1)])
+    // truncating division gives a different, equally valid, pair than the number version
+    assert.deepStrictEqual(xgcd(big(1), big(-2)), [big(1), big(1), big(0)])
+  })
+
+  it('should satisfy a*m + b*n = gcd(a, b) for BigNumbers of any sign', function () {
+    const big = math.bignumber
+    for (let a = -30; a <= 30; a++) {
+      for (let b = -30; b <= 30; b++) {
+        const [div, m, n] = xgcd(big(a), big(b))
+        assert.deepStrictEqual(div, big(gcd(a, b)))
+        assert.ok(big(a).times(m).plus(big(b).times(n)).eq(div), `xgcd(${a}, ${b})`)
+      }
+    }
   })
 
   it('should find the greatest common divisor of booleans', function () {

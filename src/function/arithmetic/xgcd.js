@@ -89,7 +89,7 @@ export const createXgcd = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
     }
 
     while (!b.isZero()) {
-      q = a.div(b).floor()
+      q = a.divToInt(b)
       r = a.minus(q.times(b))
 
       t = x
