@@ -65,6 +65,9 @@ describe('matrixFrom...', function () {
     // for mixed types, returns a Matrix
     actual = math.matrixFromRows([1, 2, 3], [4, 5, 6], matrix([7, 8, 9]))
     assert.deepStrictEqual(actual, matrix(expected))
+
+    actual = math.matrixFromRows(matrix([1, 2, 3]), [4, 5, 6])
+    assert.deepStrictEqual(actual, matrix([[1, 2, 3], [4, 5, 6]]))
   })
 
   it('...Columns', function () {
@@ -94,5 +97,8 @@ describe('matrixFrom...', function () {
     // for mixed types, returns a Matrix
     actual = math.matrixFromColumns([1, 2, 3], [4, 5, 6], matrix([7, 8, 9]))
     assert.deepStrictEqual(actual, matrix(expected))
+
+    actual = math.matrixFromColumns(matrix([1, 2, 3]), [4, 5, 6])
+    assert.deepStrictEqual(actual, matrix([[1, 4], [2, 5], [3, 6]]))
   })
 })

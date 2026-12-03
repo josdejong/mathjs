@@ -1146,8 +1146,8 @@ export interface MathJsInstance extends MathJsFactory {
    */
   matrixFromRows<T extends MathScalarType>(...rows: (T[] | [T][])[]): T[][]
   matrixFromRows<T extends MathScalarType>(
-    ...rows: (T[] | [T][] | Matrix)[]
-  ): Matrix
+    ...rows: (T[] | [T][] | Matrix<T>)[]
+  ): Matrix<T>
 
   /**
    * Create a dense matrix from vectors as individual columns. If you pass row vectors, they will be transposed (but not conjugated!)
@@ -1155,8 +1155,8 @@ export interface MathJsInstance extends MathJsFactory {
    */
   matrixFromColumns<T extends MathScalarType>(...cols: (T[] | [T][])[]): T[][]
   matrixFromColumns<T extends MathScalarType>(
-    ...cols: (T[] | [T][] | Matrix)[]
-  ): Matrix
+    ...cols: (T[] | [T][] | Matrix<T>)[]
+  ): Matrix<T>
   /**
    * Create a matrix by evaluating a generating function at each index. The simplest overload returns a multi-dimensional array as long as size is an array. Passing size as a Matrix or specifying a format will result in returning a Matrix.
    * @param size - the size of the matrix to be created
@@ -6505,6 +6505,26 @@ export interface MathJsChain<TValue> {
   /*************************************************************************
    * Matrix functions
    ************************************************************************/
+
+  /**
+   * Create a dense matrix from a vector as individual rows.
+   */
+  matrixFromRows<T extends MathScalarType>(
+    this: MathJsChain<T[] | [T][]>
+  ): MathJsChain<T[][]>
+  matrixFromRows<T extends MathScalarType>(
+    this: MathJsChain<Matrix<T>>
+  ): MathJsChain<Matrix<T>>
+
+  /**
+   * Create a dense matrix from a vector as individual columns.
+   */
+  matrixFromColumns<T extends MathScalarType>(
+    this: MathJsChain<T[] | [T][]>
+  ): MathJsChain<T[][]>
+  matrixFromColumns<T extends MathScalarType>(
+    this: MathJsChain<Matrix<T>>
+  ): MathJsChain<Matrix<T>>
 
   /**
    * Concatenate two or more matrices. dim: number is a zero-based
