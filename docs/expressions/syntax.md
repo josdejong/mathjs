@@ -341,7 +341,7 @@ These functions are useful for performing element-wise operations on arrays or m
 ## Constants and variables
 
 Math.js has a number of built-in constants such as `pi` and `e`.
-All available constants are listed on he page
+All available constants are listed on the page
 [Constants](../reference/constants.md).
 
 ```js
