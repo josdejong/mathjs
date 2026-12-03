@@ -1,5 +1,11 @@
 # History
 
+# unpublished changes in develop since v15.3.0
+
+- Feat: Allow all numeric types to appear anywhere within matrix/array
+  indices. Also streamlines index processing, inspired by #3846 from @g4lb,
+  improving performance significantly on the subset benchmark (#3860).
+
 # 2026-11-23, 15.3.0
 
 - Docs: Ensure all links in README.md are live (#3821). Thanks @farisbasha.
