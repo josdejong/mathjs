@@ -37,6 +37,7 @@ export const createBigint = /* #__PURE__ */ factory(name, dependencies, ({ typed
    *        - `'ceil'` -- convert to the smallest bigint greater than _value_
    *        - `'fix'` -- convert to the nearest bigint closer to zero
    *          than _value_
+   *        Defaults to 'round' if `safe` is false and 'throw' otherwise.
    *      - `uniformType: boolean`
    *        If true, then this method is guaranteed to return a bigint (if it
    *        doesn't throw), no matter what the value to be converted is.
@@ -147,7 +148,8 @@ export const createBigint = /* #__PURE__ */ factory(name, dependencies, ({ typed
 
   function numericToBigint (value, options = {}) {
     // fill in defaults
-    options = Object.assign({ safe: false, round: 'round' }, options)
+    const defaults = { safe: false, round: options?.safe ? 'throw' : 'round' }
+    options = Object.assign(defaults, options)
     const valType = typeOf(value)
     if (options.safe) {
       let upper = Number.MAX_SAFE_INTEGER
