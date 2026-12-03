@@ -168,7 +168,7 @@ export const createBignumber = /* #__PURE__ */ factory(name, dependencies, ({ ty
       if (options.uniformType) {
         if (!x.dimensionless()) {
           throw new TypeError(
-            `unit ${x} with unit dimensions cannot convert to number`)
+            `unit ${x} with unit dimensions cannot convert to BigNumber`)
         }
         return self(x.value, options)
       }
