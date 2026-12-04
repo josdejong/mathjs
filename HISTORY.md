@@ -2,6 +2,9 @@
 
 # unpublished changes in develop since v15.3.0
 
+- Fix: Internal function escapeLatex (used in some Node.toTex() methods)
+  now produces math-mode-appropriate latex code. Drops use of external
+  package escape-latex (#3853). Thanks @A5omics.
 - Docs,Types: Correct documentation and TypeScript types for FunctionNode.fn,
   as well as AccessorNode.name, AssignmentNode.name, and FunctionNode.name.
   Make these last three properties return null rather than the empty string
