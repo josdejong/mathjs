@@ -2,6 +2,10 @@
 
 # unpublished changes in develop since v15.3.0
 
+- Docs,Types: Correct documentation and TypeScript types for FunctionNode.fn,
+  as well as AccessorNode.name, AssignmentNode.name, and FunctionNode.name.
+  Make these last three properties return null rather than the empty string
+  when not present (#2395,#3864). Thanks @joshhansen.
 - Feat: Allow all numeric types to appear anywhere within matrix/array
   indices. Also streamlines index processing, inspired by #3846 from @g4lb,
   improving performance significantly on the subset benchmark (#3860).
