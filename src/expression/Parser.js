@@ -1,6 +1,7 @@
 import { factory } from '../utils/factory.js'
 import { isFunction } from '../utils/is.js'
 import { createEmptyMap, toObject } from '../utils/map.js'
+import { keywords } from './keywords.js'
 
 const name = 'Parser'
 const dependencies = ['evaluate', 'parse']
@@ -114,7 +115,7 @@ export const createParserClass = /* #__PURE__ */ factory(name, dependencies, ({ 
   }
 
   function isValidVariableName (name) {
-    if (name.length === 0) { return false }
+    if (name.length === 0 || keywords.has(name)) { return false }
 
     for (let i = 0; i < name.length; i++) {
       const cPrev = name.charAt(i - 1)
