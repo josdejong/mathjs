@@ -126,6 +126,18 @@ describe('smaller', function () {
     assert.strictEqual(smaller(unit('101cm'), unit('1m')), false)
   })
 
+  it('should compare units with an offset correctly', function () {
+    assert.strictEqual(smaller(unit('9 degC'), unit('10 degC')), true)
+    assert.strictEqual(smaller(unit('9 degC'), unit('48.2 degF')), false)
+    assert.strictEqual(smaller(unit('9 degC'), unit('50 degF')), true)
+    assert.strictEqual(smaller(unit('282.15 K'), unit('10 degC')), true)
+  })
+
+  it('should not convert valueless units', function () {
+    assert.throws(function () { smaller(unit('cm'), unit('5 m')) })
+    assert.throws(function () { smaller(unit('5 m'), unit('cm')) })
+  })
+
   it('should apply configuration option relTol', function () {
     const mymath = math.create()
     assert.strictEqual(mymath.smaller(0.991, 1), true)

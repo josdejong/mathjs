@@ -135,6 +135,24 @@ describe('equal', function () {
     assert.strictEqual(equal(unit('2.54cm'), unit('1inch')), true) // round-off error should be no issue
   })
 
+  it('should compare units with an offset correctly', function () {
+    assert.strictEqual(equal(unit('9 degC'), unit('48.2 degF')), true)
+    assert.strictEqual(equal(unit('9 degC'), unit('10 degC')), false)
+    assert.strictEqual(equal(unit('282.15 K'), unit('48.2 degF')), true)
+  })
+
+  it('should not convert valueless units', function () {
+    assert.strictEqual(equal(unit('cm'), unit('m')), true)
+    assert.strictEqual(equal(unit('cm'), unit('5 m')), false)
+    assert.strictEqual(equal(unit('5 m'), unit('cm')), false)
+  })
+
+  it('should compare units with mixed numeric types', function () {
+    assert.strictEqual(equal(unit(9, 'degC'), unit(math.bignumber(48.2), 'degF')), true)
+    assert.strictEqual(equal(unit(math.fraction(9), 'degC'), unit(48.2, 'degF')), true)
+    assert.strictEqual(equal(unit(9, 'degC'), unit(math.bignumber(50), 'degF')), false)
+  })
+
   it('should compare null', function () {
     assert.strictEqual(equal(null, null), true)
     assert.strictEqual(equal(null, undefined), false)

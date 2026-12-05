@@ -120,6 +120,30 @@ describe('compare', function () {
     assert.strictEqual(compare(unit('101cm'), unit('1m')), 1)
   })
 
+  it('should compare units with an offset correctly', function () {
+    assert.strictEqual(compare(unit('9 degC'), unit('10 degC')), -1)
+    assert.strictEqual(compare(unit('9 degC'), unit('48.2 degF')), 0)
+    assert.strictEqual(compare(unit('282.15 K'), unit('48.2 degF')), 0)
+    assert.strictEqual(compare(unit('282.15 K'), unit('50 degF')), -1)
+  })
+
+  it('should not convert valueless units', function () {
+    assert.throws(function () { compare(unit('cm'), unit('5 m')) })
+    assert.throws(function () { compare(unit('5 m'), unit('cm')) })
+  })
+
+  it('should compare units with mixed numeric types', function () {
+    // The result has the promoted numeric type, so compare as strings.
+    assert.strictEqual(String(compare(unit(9, 'degC'), unit(bignumber(50), 'degF'))), '-1')
+    assert.strictEqual(String(compare(unit(bignumber(9), 'degC'), unit(50, 'degF'))), '-1')
+    assert.strictEqual(String(compare(unit(9, 'degC'), unit(math.fraction(48.2), 'degF'))), '0')
+    assert.strictEqual(String(compare(unit(math.fraction(9), 'degC'), unit(50, 'degF'))), '-1')
+    // exponent notation must survive promotion to Fraction in both orders
+    assert.strictEqual(String(compare(unit(1e-7, 'm'), unit(math.fraction(1, 10000000), 'm'))), '0')
+    assert.strictEqual(String(compare(unit(math.fraction(1, 10000000), 'm'), unit(1e-7, 'm'))), '0')
+    assert.strictEqual(String(compare(unit(1e21, 'm'), unit(math.fraction(1e21), 'm'))), '0')
+  })
+
   it('should throw an error if comparing a unit with a number', function () {
     assert.throws(function () { compare(unit('100cm'), 22) })
   })

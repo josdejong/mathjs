@@ -134,6 +134,13 @@ describe('unequal', function () {
     // assert.strictEqual(unequal(unit('2.54cm'), unit('1inch')), false); // round-off error :(
   })
 
+  it('should compare units with an offset correctly', function () {
+    assert.strictEqual(unequal(unit('9 degC'), unit('48.2 degF')), false)
+    assert.strictEqual(unequal(unit('9 degC'), unit('10 degC')), true)
+    assert.strictEqual(unequal(unit('282.15 K'), unit('48.2 degF')), false)
+    assert.strictEqual(unequal(unit(9, 'degC'), unit(math.fraction(48.2), 'degF')), false)
+  })
+
   it('should compare null', function () {
     assert.strictEqual(unequal(null, null), false)
     assert.strictEqual(unequal(null, undefined), true)
