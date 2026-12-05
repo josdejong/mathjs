@@ -13,6 +13,47 @@ describe('evaluate', function () {
     assert.deepStrictEqual(math.evaluate('sqrt(-4)'), new Complex(0, 2))
   })
 
+  it('should report one-based dimension indices in broadcasting errors', function () {
+    assert.throws(
+      function () { math.evaluate('[1, 2] + [3, 4, 5]') },
+      /broadcast dimension 1 with size 2 to size 3/
+    )
+    assert.throws(
+      function () { math.evaluate('add([1, 2], [3, 4, 5])') },
+      /broadcast dimension 1 with size 2 to size 3/
+    )
+    assert.throws(
+      function () { math.evaluate('[[1, 2, 3], [4, 5, 6]] + [[1, 2, 3, 4], [5, 6, 7, 8]]') },
+      /broadcast dimension 2 with size 3 to size 4/
+    )
+  })
+
+  it('should report one-based dimension indices for arrays in expressions', function () {
+    const mathArray = math.create({ matrix: 'Array' })
+    assert.throws(
+      function () { mathArray.evaluate('[1, 2] + [3, 4, 5]') },
+      /broadcast dimension 1 with size 2 to size 3/
+    )
+  })
+
+  it('should use zero-based dimensions for direct calls and one-based for expression calls', function () {
+    assert.throws(
+      function () { math.add([1, 2], [3, 4, 5]) },
+      /broadcast dimension 0 with size 2 to size 3/
+    )
+    assert.throws(
+      function () { math.evaluate('add([1, 2], [3, 4, 5])') },
+      /broadcast dimension 1 with size 2 to size 3/
+    )
+  })
+
+  it('should not renumber dimensions twice in nested evaluation', function () {
+    assert.throws(
+      function () { math.evaluate('evaluate("[1, 2] + [3, 4, 5]")') },
+      /broadcast dimension 1 with size 2 to size 3/
+    )
+  })
+
   it('should evaluate a list of expressions', function () {
     assert.deepStrictEqual(math.evaluate(['1+2', '3+4', '5+6']), [3, 7, 11])
     assert.deepStrictEqual(math.evaluate(['a=3', 'b=4', 'a*b']), [3, 4, 12])

@@ -1,4 +1,5 @@
 import { isNode } from '../../utils/is.js'
+import { renumberExpressionBroadcastError } from '../../utils/array.js'
 
 import { keywords } from '../keywords.js'
 import { deepStrictEqual } from '../../utils/object.js'
@@ -51,7 +52,11 @@ export const createNode = /* #__PURE__ */ factory(name, dependencies, ({ mathWit
       function evaluate (scope) {
         const s = createMap(scope)
         _validateScope(s)
-        return expr(s, args, context)
+        try {
+          return expr(s, args, context)
+        } catch (err) {
+          throw renumberExpressionBroadcastError(err)
+        }
       }
 
       return {
