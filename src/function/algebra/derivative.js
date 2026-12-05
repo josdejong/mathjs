@@ -78,6 +78,14 @@ export const createDerivative = /* #__PURE__ */ factory(name, dependencies, ({
    * @return {ConstantNode | SymbolNode | ParenthesisNode | FunctionNode | OperatorNode}    The derivative of `expr`
    */
   function plainDerivative (expr, variable, options = { simplify: true }) {
+    // evaluate nested derivative calls first, so they are not treated as constants
+    expr = expr.transform(node => {
+      if (node.isFunctionNode && node.fn && node.fn.name === 'derivative' &&
+          node.args.length >= 2 && node.args.every(arg => isConstantNode(arg) && typeOf(arg.value) === 'string')) {
+        return derivative(parse(node.args[0].value), node.args[1].value, options)
+      }
+      return node
+    })
     const cache = new Map()
     const variableName = variable.name
     function isConstCached (node) {

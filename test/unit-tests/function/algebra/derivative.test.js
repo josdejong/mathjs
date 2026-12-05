@@ -16,6 +16,12 @@ describe('derivative', function () {
     assert.strictEqual(left.toString(), right.toString())
   }
 
+  it('should evaluate nested derivatives', function () {
+    assert.strictEqual(
+      derivative('x * derivative("e^x", "x")', 'x').toString(),
+      derivative('x * e^x', 'x').toString())
+  })
+
   it('should take the derivative of a constant', function () {
     compareString(derivativeWithoutSimplify('1', 'x'), '0')
     compareString(derivativeWithoutSimplify('10000000', 'x'), '0')
