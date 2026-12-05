@@ -9,6 +9,7 @@ describe('combinations', function () {
     assert.strictEqual(combinationsWithRep(8, 33), 18643560)
     assert.strictEqual(combinationsWithRep(63, 7), 1078897248)
     assert.strictEqual(combinationsWithRep(25, 6), 593775)
+    assert.strictEqual(combinationsWithRep(5, 0), 1)  // C(n - 1, 0) = 1
   })
 
   it('should return exact results whenever the value fits a double', function () {
