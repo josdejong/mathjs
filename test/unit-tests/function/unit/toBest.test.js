@@ -57,6 +57,17 @@ describe('toBest', function () {
     assert.equal(new Unit(1000, 'cm').toBest(['m', 'km']).toString(), '10 m')
   })
 
+  it('should not mutate the input unit when given a unit list', function () {
+    const unit = new Unit(0.05, 'm')
+    const prefixBefore = unit.units[0].prefix.name
+    const strBefore = unit.toString()
+
+    unit.toBest(['cm', 'mm'])
+
+    assert.equal(unit.units[0].prefix.name, prefixBefore)
+    assert.equal(unit.toString(), strBefore)
+  })
+
   const incompatibleUnits = [
     ['length to mass', 'm', ['kg']],
     ['length to mass times length', 'm', ['kg m']],
