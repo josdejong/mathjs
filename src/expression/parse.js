@@ -1230,6 +1230,14 @@ export const createParse = /* #__PURE__ */ factory(name, dependencies, ({
       name = state.token
 
       getTokenSkipNewline(state)
+
+      if (name === 'not' && (state.token === ')' || state.token === ']' || state.token === '}' || state.token === ',')) {
+        // `not` immediately before a closing delimiter is the function itself,
+        // like `and` and `or`; this makes e.g. `help(not)` work. A trailing
+        // `not` without operands stays a syntax error.
+        return new SymbolNode('not')
+      }
+
       params = [parseUnary(state)]
 
       return new OperatorNode(name, fn, params)

@@ -104,6 +104,12 @@ describe('help', function () {
     assert.strictEqual(help.doc.name, 'pi')
   })
 
+  it('should find help for the `not` operator as a function reference', function () {
+    const help = math.evaluate('help(not)')
+    assert.ok(help instanceof math.Help)
+    assert.strictEqual(help.doc.name, 'not')
+  })
+
   it('should not allow accessing unsafe properties ', function () {
     assert.throws(function () { math.help('constructor') }, /No access/)
   })
