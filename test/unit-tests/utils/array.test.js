@@ -606,6 +606,17 @@ describe('util.array', function () {
     it('should throw an error when the broadcasting rules are not followed', function () {
       assert.throws(function () { broadcastSizes([2, 2], [3, 2]) }, /Error: shape mismatch: mismatch is found in arg with shape.*/)
     })
+
+    it('should report the zero-based mismatched dimension', function () {
+      assert.throws(
+        function () { broadcastSizes([2, 2], [3, 2]) },
+        /broadcast dimension 0 with size 2 to size 3/
+      )
+      assert.throws(
+        function () { broadcastSizes([2, 3], [2, 4]) },
+        /broadcast dimension 1 with size 3 to size 4/
+      )
+    })
   })
 
   describe('broadcastTo', function () {

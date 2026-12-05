@@ -750,6 +750,39 @@ export function broadcastSizes (...sizes) {
 }
 
 /**
+ * Create the message for a broadcasting shape mismatch
+ * @param {number[]} shape The shape of the argument that cannot be broadcast
+ * @param {number} dimension The mismatched dimension (zero-based)
+ * @param {number} size The size of the mismatched dimension
+ * @param {number} toSize The size to broadcast to
+ * @returns {string} The error message
+ */
+function formatBroadcastError (shape, dimension, size, toSize) {
+  return `shape mismatch: mismatch is found in arg with shape (${shape}) not possible to broadcast dimension ${dimension} with size ${size} to size ${toSize}`
+}
+
+/**
+ * Renumber a broadcasting error for expression evaluation, where dimensions
+ * are one-based instead of zero-based. Does nothing when the error has already
+ * been renumbered, or when it is not a broadcasting error.
+ * @param {Error} err
+ * @returns {Error}
+ */
+export function renumberExpressionBroadcastError (err) {
+  if (err && err.isBroadcastError && err.broadcast && !err.broadcast.isExpression) {
+    err.broadcast.dimension += 1
+    err.message = formatBroadcastError(
+      err.broadcast.shape,
+      err.broadcast.dimension,
+      err.broadcast.size,
+      err.broadcast.toSize
+    )
+    err.broadcast.isExpression = true
+  }
+  return err
+}
+
+/**
  * Checks if it's possible to broadcast a size to another size
  * @param {number[]} size The size of the array to check
  * @param {number[]} toSize The size of the array to validate if it can be broadcasted to
@@ -760,9 +793,17 @@ export function checkBroadcastingRules (size, toSize) {
   for (let j = 0; j < dim; j++) {
     const n = N - dim + j
     if ((size[j] < toSize[n] && size[j] > 1) || (size[j] > toSize[n])) {
-      throw new Error(
-        `shape mismatch: mismatch is found in arg with shape (${size}) not possible to broadcast dimension ${dim} with size ${size[j]} to size ${toSize[n]}`
-      )
+      const error = new Error(formatBroadcastError(size, j, size[j], toSize[n]))
+      // Keep the structured details so expression evaluation can renumber the
+      // dimension, see renumberExpressionBroadcastError
+      error.isBroadcastError = true
+      error.broadcast = {
+        shape: size,
+        dimension: j,
+        size: size[j],
+        toSize: toSize[n]
+      }
+      throw error
     }
   }
 }

@@ -62,6 +62,21 @@ describe('add', function () {
       assert.ok(c instanceof math.Matrix)
       assert.deepStrictEqual(c, math.matrix([[7, 7, 7], [7, 7, 7]]))
     })
+
+    it('should report zero-based dimension indices in broadcasting errors', function () {
+      assert.throws(
+        function () { add([1, 2], [3, 4, 5]) },
+        /broadcast dimension 0 with size 2 to size 3/
+      )
+      assert.throws(
+        function () { add([[1, 2, 3], [4, 5, 6]], [[1, 2, 3, 4], [5, 6, 7, 8]]) },
+        /broadcast dimension 1 with size 3 to size 4/
+      )
+      assert.throws(
+        function () { add([[1], [2], [3]], [[4], [5]]) },
+        /shape \(2,1\).*broadcast dimension 0 with size 2 to size 3/
+      )
+    })
   })
 
   describe('DenseMatrix', function () {
@@ -98,6 +113,21 @@ describe('add', function () {
 
       assert.ok(c instanceof math.Matrix)
       assert.deepStrictEqual(c, math.matrix([4, 4, 4]))
+    })
+
+    it('should report zero-based dimension indices for matrices', function () {
+      assert.throws(
+        function () { add(math.matrix([1, 2]), math.matrix([3, 4, 5])) },
+        /broadcast dimension 0 with size 2 to size 3/
+      )
+      assert.throws(
+        function () { add([1, 2], math.matrix([3, 4, 5])) },
+        /broadcast dimension 0 with size 2 to size 3/
+      )
+      assert.throws(
+        function () { add(math.matrix([[1, 2, 3], [4, 5, 6]]), math.matrix([[1, 2, 3, 4], [5, 6, 7, 8]])) },
+        /broadcast dimension 1 with size 3 to size 4/
+      )
     })
 
     it('should add dense and sparse matrices correctly', function () {
