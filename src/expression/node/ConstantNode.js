@@ -168,6 +168,15 @@ export const createConstantNode = /* #__PURE__ */ factory(name, dependencies, ({
           return value.toString()
         }
 
+        case 'boolean':
+        case 'null':
+        case 'undefined': {
+          // A bare true/false/null/undefined directly after a LaTeX control
+          // sequence (like \wedge or \neg) would be parsed as part of that
+          // command name.
+          return '\\mathrm{' + value + '}'
+        }
+
         case 'Fraction':
           return this.value.toLatex()
 

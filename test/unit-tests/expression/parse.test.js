@@ -1307,6 +1307,13 @@ describe('parse', function () {
       assert.strictEqual(parseAndEval('true'), true)
       assert.strictEqual(parseAndEval('false'), false)
     })
+
+    it('should LaTeX boolean values so they do not merge with control sequences', function () {
+      assert.strictEqual(parse('true and false').toTex(), '\\mathrm{true}\\wedge\\mathrm{false}')
+      assert.strictEqual(parse('not true').toTex(), '\\neg\\mathrm{true}')
+      assert.strictEqual(parse('true and null').toTex(), '\\mathrm{true}\\wedge\\mathrm{null}')
+      assert.strictEqual(parse('not undefined').toTex(), '\\neg\\mathrm{undefined}')
+    })
   })
 
   describe('constants', function () {
