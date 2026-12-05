@@ -2905,15 +2905,20 @@ export interface MathJsInstance extends MathJsFactory {
    */
   mode(...args: MathScalarType[]): MathScalarType[]
   /**
-   * @param A A single matrix
-   * @returns The mode value
+   * @param A A single array, possibly multi dimensional
+   * @returns The mode of all values, as a 1-dimensional array
    */
-  mode<T extends MathScalarType>(A: T[] | T[][]): T[]
+  mode<T extends MathScalarType | string>(A: MathArray<T>): T[]
   /**
    * @param A A single matrix
-   * @returns The mode of all values
+   * @returns The mode of all values, as a 1-dimensional Matrix
    */
-  mode(A: MathCollection): MathScalarType[]
+  mode<T extends MathScalarType | string>(A: Matrix<T>): Matrix<T>
+  /**
+   * @param A A single array or matrix, when it is not known which
+   * @returns The mode of all values: a Matrix for a Matrix, an array otherwise
+   */
+  mode(A: MathCollection): MathScalarType[] | Matrix
 
   /**
    * Compute the product of a matrix or a list with values. In case of a
