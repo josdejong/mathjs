@@ -173,11 +173,13 @@ It's not possible to broadcast in cases where the size in that dimension is high
 
 ```js
 math.add([1, 2], [3, 4, 5])
-// Error: shape missmatch: missmatch is found in arg with shape (2) not possible to broadcast dimension 0 with size 2 to size 3
+// Error: shape mismatch: mismatch is found in arg with shape (2) not possible to broadcast dimension 0 with size 2 to size 3
 
 math.add([[1], [2], [3]], [[4], [5]])
-// Error: shape missmatch: missmatch is found in arg with shape (2,1) not possible to broadcast dimension 0 with size 2 to size 3
+// Error: shape mismatch: mismatch is found in arg with shape (2,1) not possible to broadcast dimension 0 with size 2 to size 3
 ```
+
+Matrix operands, including the arrays written in a parsed expression, number dimensions from 1: the same mismatch on matrices reports `dimension 1`.
 
 ## Size and Dimensions
 

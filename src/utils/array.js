@@ -729,6 +729,17 @@ export function concat () {
  * @returns {number[]} The broadcasted size
  */
 export function broadcastSizes (...sizes) {
+  return broadcastSizesWithDimensionBase(0, sizes)
+}
+
+/**
+ * Receives sizes and gets the broadcasted size for all of them, numbering the
+ * dimensions in error messages from the given base.
+ * @param  {number} dimensionBase The base used to number dimensions in errors
+ * @param  {number[][]} sizes Sizes to broadcast together
+ * @returns {number[]} The broadcasted size
+ */
+export function broadcastSizesWithDimensionBase (dimensionBase, sizes) {
   const dimensions = sizes.map((s) => s.length)
   const N = Math.max(...dimensions)
   const sizeMax = new Array(N).fill(null)
@@ -744,24 +755,27 @@ export function broadcastSizes (...sizes) {
     }
   }
   for (let i = 0; i < sizes.length; i++) {
-    checkBroadcastingRules(sizes[i], sizeMax)
+    checkBroadcastingRules(sizes[i], sizeMax, dimensionBase)
   }
   return sizeMax
 }
 
 /**
  * Checks if it's possible to broadcast a size to another size
- * @param {number[]} size The size of the array to check
- * @param {number[]} toSize The size of the array to validate if it can be broadcasted to
+ * @param  {number[]} size The size of the array to check
+ * @param  {number[]} toSize The size of the array to validate if it can be broadcasted to
+ * @param  {number} [dimensionBase=0] The base used to number dimensions in the error
  */
-export function checkBroadcastingRules (size, toSize) {
+export function checkBroadcastingRules (size, toSize, dimensionBase = 0) {
   const N = toSize.length
   const dim = size.length
   for (let j = 0; j < dim; j++) {
     const n = N - dim + j
     if ((size[j] < toSize[n] && size[j] > 1) || (size[j] > toSize[n])) {
+      // The index is the mismatched dimension in the argument's own shape,
+      // which is the shape named in the message.
       throw new Error(
-        `shape mismatch: mismatch is found in arg with shape (${size}) not possible to broadcast dimension ${dim} with size ${size[j]} to size ${toSize[n]}`
+        `shape mismatch: mismatch is found in arg with shape (${size}) not possible to broadcast dimension ${j + dimensionBase} with size ${size[j]} to size ${toSize[n]}`
       )
     }
   }

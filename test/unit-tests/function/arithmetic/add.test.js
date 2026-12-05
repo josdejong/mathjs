@@ -4,6 +4,11 @@ import assert from 'assert'
 import math from '../../../../src/defaultInstance.js'
 const add = math.add
 
+function assertBroadcastError (fn, size, dimension, from, to) {
+  const message = `shape mismatch: mismatch is found in arg with shape (${size}) not possible to broadcast dimension ${dimension} with size ${from} to size ${to}`
+  assert.throws(fn, function (err) { return err.message === message })
+}
+
 // TODO: make unit tests independent of math
 describe('add', function () {
   describe('Array', function () {
@@ -43,6 +48,20 @@ describe('add', function () {
       const a5 = add(a3, a2)
       assert.deepStrictEqual(a4, [[4, 5], [5, 6]])
       assert.deepStrictEqual(a5, [[4, 5], [5, 6]])
+    })
+
+    it('should report the mismatched dimension when arrays cannot be broadcast', function () {
+      assertBroadcastError(function () { add([1, 2], [3, 4, 5]) }, '2', 0, 2, 3)
+      assertBroadcastError(function () { add([[1], [2], [3]], [[4], [5]]) }, '2,1', 0, 2, 3)
+      assertBroadcastError(function () { add([1, 2], [[3, 4, 5]]) }, '2', 0, 2, 3)
+      // Matrix operands, including the arrays of a parsed expression, use
+      // mathjs's 1-based dimension numbering.
+      assertBroadcastError(function () { add(math.matrix([1, 2]), math.matrix([3, 4, 5])) }, '2', 1, 2, 3)
+      assertBroadcastError(
+        function () { add(math.matrix([[1], [2], [3]]), math.matrix([[4], [5]])) },
+        '2,1', 1, 2, 3
+      )
+      assertBroadcastError(function () { math.evaluate('[1, 2] + [3, 4, 5]') }, '2', 1, 2, 3)
     })
 
     it('should add array and dense matrix correctly', function () {

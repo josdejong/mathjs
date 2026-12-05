@@ -21,6 +21,11 @@ import {
   get
 } from '../../../src/utils/array.js'
 
+function assertBroadcastError (fn, size, dimension, from, to) {
+  const message = `shape mismatch: mismatch is found in arg with shape (${size}) not possible to broadcast dimension ${dimension} with size ${from} to size ${to}`
+  assert.throws(fn, function (err) { return err.message === message })
+}
+
 describe('util.array', function () {
   describe('size', function () {
     it('should calculate the size of a scalar', function () {
@@ -701,6 +706,13 @@ describe('util.array', function () {
       assert.throws(function () { checkBroadcastingRules([2, 2], [3, 2]) })
       assert.throws(function () { checkBroadcastingRules([2, 2], [2, 3]) })
       assert.throws(function () { checkBroadcastingRules([2, 2], [1, 2]) })
+    })
+
+    it('should report the index of the mismatched dimension', function () {
+      assertBroadcastError(function () { checkBroadcastingRules([2], [3]) }, '2', 0, 2, 3)
+      assertBroadcastError(function () { checkBroadcastingRules([2, 2], [3, 2]) }, '2,2', 0, 2, 3)
+      assertBroadcastError(function () { checkBroadcastingRules([2, 2], [2, 3]) }, '2,2', 1, 2, 3)
+      assertBroadcastError(function () { checkBroadcastingRules([2, 2], [1, 3, 2]) }, '2,2', 0, 2, 3)
     })
   })
 

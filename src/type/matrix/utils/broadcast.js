@@ -1,4 +1,4 @@
-import { broadcastSizes, broadcastTo } from '../../../utils/array.js'
+import { broadcastSizesWithDimensionBase, broadcastTo } from '../../../utils/array.js'
 import { deepStrictEqual } from '../../../utils/object.js'
 
 /**
@@ -7,18 +7,19 @@ import { deepStrictEqual } from '../../../utils/object.js'
 *
 * @param {Matrix}   A      First Matrix
 * @param {Matrix}   B      Second Matrix
+* @param {number}   [dimensionBase=0] Base used to number dimensions in errors
 *
 * @return {Matrix[]}      [ broadcastedA, broadcastedB ]
 */
 
-export function broadcast (A, B) {
+export function broadcast (A, B, dimensionBase = 0) {
   if (deepStrictEqual(A.size(), B.size())) {
     // If matrices have the same size return them
     return [A, B]
   }
 
   // calculate the broadcasted sizes
-  const newSize = broadcastSizes(A.size(), B.size())
+  const newSize = broadcastSizesWithDimensionBase(dimensionBase, [A.size(), B.size()])
 
   // return the array with the two broadcasted matrices
   return [A, B].map(M => _broadcastTo(M, newSize))

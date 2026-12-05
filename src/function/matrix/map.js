@@ -1,5 +1,5 @@
 import { optimizeCallback } from '../../utils/optimizeCallback.js'
-import { arraySize, broadcastSizes, broadcastTo, get, deepMap } from '../../utils/array.js'
+import { arraySize, broadcastSizesWithDimensionBase, broadcastTo, get, deepMap } from '../../utils/array.js'
 import { factory } from '../../utils/factory.js'
 
 const name = 'map'
@@ -86,7 +86,8 @@ export const createMap = /* #__PURE__ */ factory(name, dependencies, ({ typed })
 
     const firstArrayIsMatrix = Arrays[0].isMatrix
     const sizes = Arrays.map(M => M.isMatrix ? M.size() : arraySize(M))
-    const newSize = broadcastSizes(...sizes)
+    const dimensionBase = Arrays.some(M => M.isMatrix) ? 1 : 0
+    const newSize = broadcastSizesWithDimensionBase(dimensionBase, sizes)
     const numberOfArrays = Arrays.length
 
     const _get = firstArrayIsMatrix
@@ -140,7 +141,8 @@ export const createMap = /* #__PURE__ */ factory(name, dependencies, ({ typed })
     const sizes = collections.map((collection) =>
       collection.isMatrix ? collection.size() : arraySize(collection)
     )
-    const finalSize = broadcastSizes(...sizes)
+    const dimensionBase = collections.some((collection) => collection.isMatrix) ? 1 : 0
+    const finalSize = broadcastSizesWithDimensionBase(dimensionBase, sizes)
     // the offset means for each initial array, how much smaller is it than the final size
     const offsets = sizes.map((size) => finalSize.length - size.length)
     const maxDepth = finalSize.length - 1

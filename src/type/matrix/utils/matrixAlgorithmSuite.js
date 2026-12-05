@@ -38,71 +38,71 @@ export const createMatrixAlgorithmSuite = /* #__PURE__ */ factory(
       if (elop) {
         // First the dense ones
         matrixSignatures = {
-          'DenseMatrix, DenseMatrix': (x, y) => matAlgo13xDD(...broadcast(x, y), elop),
+          'DenseMatrix, DenseMatrix': (x, y) => matAlgo13xDD(...broadcast(x, y, 1), elop),
           'Array, Array': (x, y) =>
             matAlgo13xDD(...broadcast(matrix(x), matrix(y)), elop).valueOf(),
-          'Array, DenseMatrix': (x, y) => matAlgo13xDD(...broadcast(matrix(x), y), elop),
-          'DenseMatrix, Array': (x, y) => matAlgo13xDD(...broadcast(x, matrix(y)), elop)
+          'Array, DenseMatrix': (x, y) => matAlgo13xDD(...broadcast(matrix(x), y, 1), elop),
+          'DenseMatrix, Array': (x, y) => matAlgo13xDD(...broadcast(x, matrix(y), 1), elop)
         }
         // Now incorporate sparse matrices
         if (options.SS) {
           matrixSignatures['SparseMatrix, SparseMatrix'] =
-            (x, y) => options.SS(...broadcast(x, y), elop, false)
+            (x, y) => options.SS(...broadcast(x, y, 1), elop, false)
         }
         if (options.DS) {
           matrixSignatures['DenseMatrix, SparseMatrix'] =
-            (x, y) => options.DS(...broadcast(x, y), elop, false)
+            (x, y) => options.DS(...broadcast(x, y, 1), elop, false)
           matrixSignatures['Array, SparseMatrix'] =
-            (x, y) => options.DS(...broadcast(matrix(x), y), elop, false)
+            (x, y) => options.DS(...broadcast(matrix(x), y, 1), elop, false)
         }
         if (SD) {
           matrixSignatures['SparseMatrix, DenseMatrix'] =
-            (x, y) => SD(...broadcast(y, x), elop, true)
+            (x, y) => SD(...broadcast(y, x, 1), elop, true)
           matrixSignatures['SparseMatrix, Array'] =
-            (x, y) => SD(...broadcast(matrix(y), x), elop, true)
+            (x, y) => SD(...broadcast(matrix(y), x, 1), elop, true)
         }
       } else {
         // No elop, use this
         // First the dense ones
         matrixSignatures = {
           'DenseMatrix, DenseMatrix': typed.referToSelf(self => (x, y) => {
-            return matAlgo13xDD(...broadcast(x, y), self)
+            return matAlgo13xDD(...broadcast(x, y, 1), self)
           }),
           'Array, Array': typed.referToSelf(self => (x, y) => {
             return matAlgo13xDD(...broadcast(matrix(x), matrix(y)), self).valueOf()
           }),
           'Array, DenseMatrix': typed.referToSelf(self => (x, y) => {
-            return matAlgo13xDD(...broadcast(matrix(x), y), self)
+            return matAlgo13xDD(...broadcast(matrix(x), y, 1), self)
           }),
           'DenseMatrix, Array': typed.referToSelf(self => (x, y) => {
-            return matAlgo13xDD(...broadcast(x, matrix(y)), self)
+            return matAlgo13xDD(...broadcast(x, matrix(y), 1), self)
           })
         }
         // Now incorporate sparse matrices
         if (options.SS) {
           matrixSignatures['SparseMatrix, SparseMatrix'] =
             typed.referToSelf(self => (x, y) => {
-              return options.SS(...broadcast(x, y), self, false)
+              return options.SS(...broadcast(x, y, 1), self, false)
             })
         }
         if (options.DS) {
           matrixSignatures['DenseMatrix, SparseMatrix'] =
             typed.referToSelf(self => (x, y) => {
-              return options.DS(...broadcast(x, y), self, false)
+              return options.DS(...broadcast(x, y, 1), self, false)
             })
           matrixSignatures['Array, SparseMatrix'] =
             typed.referToSelf(self => (x, y) => {
-              return options.DS(...broadcast(matrix(x), y), self, false)
+              return options.DS(...broadcast(matrix(x), y, 1), self, false)
             })
         }
         if (SD) {
           matrixSignatures['SparseMatrix, DenseMatrix'] =
             typed.referToSelf(self => (x, y) => {
-              return SD(...broadcast(y, x), self, true)
+              return SD(...broadcast(y, x, 1), self, true)
             })
           matrixSignatures['SparseMatrix, Array'] =
             typed.referToSelf(self => (x, y) => {
-              return SD(...broadcast(matrix(y), x), self, true)
+              return SD(...broadcast(matrix(y), x, 1), self, true)
             })
         }
       }

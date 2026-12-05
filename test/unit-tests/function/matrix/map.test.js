@@ -109,6 +109,17 @@ describe('map', function () {
     assert.ok(mat3 instanceof math.Matrix)
   })
 
+  it('should report the mismatched dimension when collections cannot be broadcast', function () {
+    assert.throws(
+      function () { math.map([1, 2], [3, 4, 5], (a, b) => a + b) },
+      /arg with shape \(2\) not possible to broadcast dimension 0 with size 2 to size 3$/
+    )
+    assert.throws(
+      function () { math.map(math.matrix([1, 2]), math.matrix([3, 4, 5]), (a, b) => a + b) },
+      /arg with shape \(2\) not possible to broadcast dimension 1 with size 2 to size 3$/
+    )
+  })
+
   it('should invoke callback with parameters value, index, obj', function () {
     const arr = [[1, 2, 3], [4, 5, 6]]
 
