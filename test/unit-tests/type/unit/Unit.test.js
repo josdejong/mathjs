@@ -521,6 +521,24 @@ describe('Unit', function () {
       assert.strictEqual(new Unit(1001, 'm').toString(), '1.001 km')
     })
 
+    it('should show values in [1, 1000) with offset 1.5 (#3865)', function () {
+      const offset = 1.5
+      assert.strictEqual(new Unit(999999, 'mm').format({ offset }), '999.999 m')
+      assert.strictEqual(new Unit(1000000, 'mm').format({ offset }), '1 km')
+      assert.strictEqual(new Unit(1000001, 'mm').format({ offset }), '1.000001 km')
+      assert.strictEqual(new Unit(1e9, 'mm').format({ offset }), '1 Mm')
+      assert.strictEqual(new Unit(1e-6, 'km').format({ offset }), '1 mm')
+      assert.strictEqual(new Unit(math.bignumber(1000000), 'mm').format({ offset }), '1 km')
+    })
+
+    it('should break a prefix tie toward the smaller shown value, also for negative powers', function () {
+      // 1e-3 m^-1 is 1 km^-1 or 1000 Mm^-1, equally far from the target:
+      // with a negative power the larger prefix shows the larger number,
+      // so the tie goes to km^-1, which shows the smaller one
+      assert.strictEqual(new Unit(1e-6, 'mm^-1').format({ offset: 1.5 }), '1 km^-1')
+      assert.strictEqual(new Unit(1e12, 'mm^2').format({ offset: 1.5 }), '1 km^2')
+    })
+
     it('should render best prefix for a single unit raised to integral power', function () {
       assert.strictEqual(new Unit(3.2e7, 'm^2').toString(), '32 km^2')
       assert.strictEqual(new Unit(3.2e-7, 'm^2').toString(), '0.32 mm^2')
