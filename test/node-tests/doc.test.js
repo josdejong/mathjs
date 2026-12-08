@@ -44,7 +44,7 @@ function onIssue (note) {
 }
 const extractExpectation = (comment, optional, notProse) =>
   valueFromComment(math, comment, optional, notProse)
-const checkExpectation = (want, got) => compareWithExpected(math, want, got, onIssue)
+const checkExpectation = (want, got) => compareWithExpected(math, want, got, false, onIssue)
 
 function maybeCheckExpectation (name, expected, expectedFrom, got, gotFrom) {
   if (knownProblems.has(name)) {
@@ -355,7 +355,6 @@ describe('Testing examples from (jsdoc) comments', function () {
                   value = eval(accumulation) // eslint-disable-line no-eval
                 } catch (err) {
                   value = err.toString()
-                  discardAccumulation = true
                 }
                 maybeCheckExpectation(
                   doc.name, expectation, expectationFrom, value, accumulation)

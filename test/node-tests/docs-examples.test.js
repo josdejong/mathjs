@@ -101,13 +101,15 @@ function runBlock (code, checks, standardMath, failures) {
   const _check = (id, fn) => {
     const { number, statement, comment, expected, size, type } = checks[id]
     let actual
+    let thrown = false
     try {
       actual = fn()
     } catch (err) {
       actual = err.toString()
+      thrown = true
     }
     try {
-      compareWithExpected(standardMath, expected, actual)
+      compareWithExpected(standardMath, expected, actual, thrown)
       if (size !== undefined) {
         assert.deepStrictEqual(standardMath.size(actual), size)
       }

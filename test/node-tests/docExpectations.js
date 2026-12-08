@@ -127,7 +127,9 @@ export function sizeFromComment (comment) {
   return { size, comment }
 }
 
-export function compareWithExpected (math, want, got, onIssue = () => {}) {
+export function compareWithExpected (
+  math, want, got, thrown = false, onIssue = () => {}
+) {
   if (Array.isArray(want)) {
     if (!Array.isArray(got)) {
       got = want.valueOf()
@@ -174,13 +176,13 @@ export function compareWithExpected (math, want, got, onIssue = () => {}) {
     onIssue(`  Note: return value ${got} not exactly as expected: ${want}`)
     return approxEqual(got, want, 1e-9)
   }
-  if (
-    typeof want === 'string' &&
+  if (typeof want === 'string' &&
     typeof got === 'string' &&
-    /^\w*Error\b/.test(want) &&
-    got.startsWith(want)
+    (thrown || /^["]?\w*Error\b/.test(want))
   ) {
-    return true // we obtained the expected error (type and maybe message)
+    want = want.replace(/^["]|["]$/g, '')
+    if (got.includes(want)) return true
+    throw new Error('Mismatched error')
   }
   if (want && got && want.isBigNumber && got.isBigNumber) {
     return approxEqual(got, want, 1e-50)

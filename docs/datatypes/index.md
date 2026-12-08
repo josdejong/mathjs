@@ -154,5 +154,5 @@ math.add(math.bigint(6.283), 3n) // 9n
 math.sqrt(math.number(12345678901234567890n))  // 3.5136418288201e+9
 // But you can turn safety back on:
 math.sqrt(math.number(12345678901234567890n, {safe: true}))
-                                 // throws "value exceed the max safe integer"
+                                 // throws "exceeds the max safe integer"
 ```
