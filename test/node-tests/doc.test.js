@@ -40,7 +40,8 @@ function onIssue (note) {
   issueCount++
   if (debug) console.log(note)
 }
-const extractExpectation = (comment, optional) => valueFromComment(math, comment, optional)
+const extractExpectation = (comment, optional, notProse) =>
+  valueFromComment(math, comment, optional, notProse)
 const checkExpectation = (want, got) => compareWithExpected(math, want, got, onIssue)
 
 function maybeCheckExpectation (name, expected, expectedFrom, got, gotFrom) {
@@ -338,13 +339,6 @@ describe('Testing examples from (jsdoc) comments', function () {
           for (const line of lines) {
             if (line.includes('//')) {
               let parts = line.split('//')
-              if (parts[0] && !parts[0].trim()) {
-                // Indented comment, unusual in examples
-                // assume this is a comment within some code to evaluate
-                // i.e., ignore it
-                ignore(doc.name, parts.slice(1).join('//').trim(), 'indented comment')
-                continue
-              }
               // Comment specifying a future value or the return of prior code
               parts = parts.map(s => s.trim())
               if (parts[0] !== '') {
@@ -358,7 +352,11 @@ describe('Testing examples from (jsdoc) comments', function () {
                   expectationFrom = expectationFrom.slice(0, -3)
                   discardAccumulation = false
                 }
-                expectation = extractExpectation(expectationFrom)
+                // Prose does not specify a value if there was no first part:
+                expectation = extractExpectation(expectationFrom, false, !parts[0])
+                if (expectation === undefined) {
+                  ignore(doc.name, expectationFrom, 'no value stated')
+                }
                 parts[1] = ''
               }
               if (accumulation && !accumulation.includes('console.log(')) {
@@ -380,7 +378,7 @@ describe('Testing examples from (jsdoc) comments', function () {
               if (expectation === undefined && expectationFrom) {
                 // only a comment with 'returns', 'result', or 'outputs' states the
                 // value of the code after it
-                ignore(doc.name, expectationFrom, 'no value stated')
+                ignore(doc.name, expectationFrom, 'pre-comment, no value stated')
               }
             } else {
               if (line !== '') {
