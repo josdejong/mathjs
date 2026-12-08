@@ -6,8 +6,9 @@ Contributions to the math.js library are very welcome! We can't do this alone. Y
 
 Search through the [issues](https://github.com/josdejong/mathjs/issues) looking for bugs that you can help fix, or look at [discussions/ideas](https://github.com/josdejong/mathjs/discussions/categories/ideas) to see if there is an idea for a new feature that that looks interesting to pick up.
 
-### There are a few preferences regarding code contributions:
+### There are a few requirements and preferences regarding code contributions:
 
+- Code submissions to mathjs must include disclosure of any AI tools used to create the submission, and must have received detailed human line-by-line review of any machine-generated code. Details of that review and its findings should be included in the description of any pull request submitted.
 - The code of math.js follows the JavaScript Standard Style as described on https://standardjs.com/, powered by `eslint`. Run `npm run lint` to test, and `npm run format` to automatically adjust your code to the code style.
 - Make sure you properly unit test your changes.
 - Before creating a pull request, run the unit tests to make sure they all pass.

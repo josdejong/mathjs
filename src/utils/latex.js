@@ -1,6 +1,5 @@
 /* eslint no-template-curly-in-string: "off" */
 
-import escapeLatexLib from 'escape-latex'
 import { hasOwnProperty } from './object.js'
 
 export const latexSymbols = {
@@ -299,8 +298,33 @@ const latexUnits = {
   deg: '^\\circ'
 }
 
+// Adapted from escape-latex (https://github.com/dangmai/escape-latex),
+// modified to produce math-mode LaTeX
+const latexEscapes = {
+  '{': '\\{',
+  '}': '\\}',
+  '\\': '\\backslash{}',
+  '#': '\\#',
+  $: '\\$',
+  '%': '\\%',
+  '&': '\\&',
+  '^': '\\hat{~}',
+  _: '\\_',
+  '~': '\\sim{}',
+  '–': '\\text{--}',
+  '—': '\\text{---}',
+  ' ': '~',
+  '\t': '\\qquad{}',
+  '\n': '\\newline{}'
+}
+
 export function escapeLatex (string) {
-  return escapeLatexLib(string, { preserveFormatting: true })
+  const text = String(string).replace(/\r\n/g, '\n')
+  let result = ''
+  for (const char of text) {
+    result += hasOwnProperty(latexEscapes, char) ? latexEscapes[char] : char
+  }
+  return result
 }
 
 // @param {string} name

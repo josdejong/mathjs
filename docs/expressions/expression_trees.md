@@ -290,7 +290,7 @@ Properties:
 
 - `object: Node`
 - `index: IndexNode`
-- `name: string` (read-only) The function or method name. Returns an empty string when undefined.
+- `name: string | null` (read-only) The name of the variable or property being accessed. Returns null when an anonymous entity, such as a literal Matrix, is being accessed.
 - `optionalChaining: boolean`
 
 Examples:
@@ -343,7 +343,7 @@ Properties:
 - `object: SymbolNode | AccessorNode`
 - `index: IndexNode | null`
 - `value: Node`
-- `name: string` (read-only) The function or method name. Returns an empty string when undefined.
+- `name: string | null` (read-only) The name of the variable or property being assigned to; returns null when an anonymous property, like an element of an Array or Matrix, is the destination.
 
 Examples:
 
@@ -484,8 +484,12 @@ new FunctionNode(fn: Node | string, args: Node[])
 
 Properties:
 
-- `fn: Node | string` (read-only) The object or function name which to invoke.
+- `fn: Node`  The function to invoke
+- `name: string | null` (read-only) The name of the function that will be invoked.
 - `args: Node[]`
+
+Note that the `name` property is null (only) when an anonymous function is
+being invoked.
 
 Static functions:
 

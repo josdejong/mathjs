@@ -177,322 +177,6 @@ export interface ParseFunction {
   isHexDigit(c: string): boolean
 }
 
-export interface NodeCtor {
-  new (): MathNode
-}
-
-export interface AccessorNode<
-  TObject extends MathNode = MathNode
-> extends MathNode {
-  type: 'AccessorNode'
-  isAccessorNode: true
-  object: TObject
-  index: IndexNode
-  name: string
-  optionalChaining: boolean
-}
-export interface AccessorNodeCtor {
-  new <TObject extends MathNode = MathNode>(
-    object: TObject,
-    index: IndexNode,
-    optionalChaining?: boolean
-  ): AccessorNode<TObject>
-}
-
-export interface ArrayNode<
-  TItems extends MathNode[] = MathNode[]
-> extends MathNode {
-  type: 'ArrayNode'
-  isArrayNode: true
-  items: [...TItems]
-}
-export interface ArrayNodeCtor {
-  new <TItems extends MathNode[] = MathNode[]>(
-    items: [...TItems]
-  ): ArrayNode<TItems>
-}
-
-export interface AssignmentNode<
-  TValue extends MathNode = MathNode
-> extends MathNode {
-  type: 'AssignmentNode'
-  isAssignmentNode: true
-  object: SymbolNode | AccessorNode
-  index: IndexNode | null
-  value: TValue
-  name: string
-}
-export interface AssignmentNodeCtor {
-  new <TValue extends MathNode = MathNode>(
-    object: SymbolNode,
-    value: TValue
-  ): AssignmentNode<TValue>
-  new <TValue extends MathNode = MathNode>(
-    object: SymbolNode | AccessorNode,
-    index: IndexNode,
-    value: TValue
-  ): AssignmentNode<TValue>
-}
-
-export interface BlockNode<TNode extends MathNode = MathNode> extends MathNode {
-  type: 'BlockNode'
-  isBlockNode: true
-  blocks: Array<{ node: TNode; visible: boolean }>
-}
-export interface BlockNodeCtor {
-  new <TNode extends MathNode = MathNode>(
-    arr: Array<{ node: TNode } | { node: TNode; visible: boolean }>
-  ): BlockNode
-}
-
-export interface ConditionalNode<
-  TCond extends MathNode = MathNode,
-  TTrueNode extends MathNode = MathNode,
-  TFalseNode extends MathNode = MathNode
-> extends MathNode {
-  type: 'ConditionalNode'
-  isConditionalNode: boolean
-  condition: TCond
-  trueExpr: TTrueNode
-  falseExpr: TFalseNode
-}
-export interface ConditionalNodeCtor {
-  new <
-    TCond extends MathNode = MathNode,
-    TTrueNode extends MathNode = MathNode,
-    TFalseNode extends MathNode = MathNode
-  >(
-    condition: TCond,
-    trueExpr: TTrueNode,
-    falseExpr: TFalseNode
-  ): ConditionalNode
-}
-
-export interface ConstantNode<
-  TValue extends
-    | string
-    | number
-    | boolean
-    | null
-    | undefined
-    | bigint
-    | BigNumber
-    | Fraction = number
-> extends MathNode {
-  type: 'ConstantNode'
-  isConstantNode: true
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  value: TValue
-}
-
-export interface ConstantNodeCtor {
-  new <
-    TValue extends
-      | string
-      | number
-      | boolean
-      | null
-      | undefined
-      | bigint
-      | BigNumber
-      | Fraction = string
-  >(
-    value: TValue
-  ): ConstantNode<TValue>
-}
-
-export interface FunctionAssignmentNode<
-  TExpr extends MathNode = MathNode
-> extends MathNode {
-  type: 'FunctionAssignmentNode'
-  isFunctionAssignmentNode: true
-  name: string
-  params: string[]
-  expr: TExpr
-}
-export interface FunctionAssignmentNodeCtor {
-  new <TExpr extends MathNode = MathNode>(
-    name: string,
-    params: string[],
-    expr: TExpr
-  ): FunctionAssignmentNode<TExpr>
-}
-
-export interface FunctionNode<
-  TFn = SymbolNode,
-  TArgs extends MathNode[] = MathNode[]
-> extends MathNode {
-  type: 'FunctionNode'
-  isFunctionNode: true
-  fn: TFn
-  args: [...TArgs]
-}
-export interface FunctionNodeCtor {
-  new <TFn = SymbolNode, TArgs extends MathNode[] = MathNode[]>(
-    fn: TFn,
-    args: [...TArgs]
-  ): FunctionNode<TFn, TArgs>
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onUndefinedFunction: (name: string) => any
-}
-
-export interface IndexNode<
-  TDims extends MathNode[] = MathNode[]
-> extends MathNode {
-  type: 'IndexNode'
-  isIndexNode: true
-  dimensions: [...TDims]
-  dotNotation: boolean
-}
-export interface IndexNodeCtor {
-  new <TDims extends MathNode[] = MathNode[]>(dimensions: [...TDims]): IndexNode
-  new <TDims extends MathNode[] = MathNode[]>(
-    dimensions: [...TDims],
-    dotNotation: boolean
-  ): IndexNode<TDims>
-}
-
-export interface ObjectNode<
-  TProps extends Record<string, MathNode> = Record<string, MathNode>
-> extends MathNode {
-  type: 'ObjectNode'
-  isObjectNode: true
-  properties: TProps
-}
-export interface ObjectNodeCtor {
-  new <TProps extends Record<string, MathNode> = Record<string, MathNode>>(
-    properties: TProps
-  ): ObjectNode<TProps>
-}
-
-export type OperatorNodeMap = {
-  xor: 'xor'
-  and: 'and'
-  or: 'or'
-  bitOr: '|'
-  bitXor: '^|'
-  bitAnd: '&'
-  equal: '=='
-  unequal: '!='
-  smaller: '<'
-  larger: '>'
-  smallerEq: '<='
-  largerEq: '>='
-  leftShift: '<<'
-  rightArithShift: '>>'
-  rightLogShift: '>>>'
-  to: 'to'
-  add: '+'
-  subtract: '-'
-  multiply: '*'
-  divide: '/'
-  dotMultiply: '.*'
-  dotDivide: './'
-  mod: 'mod'
-  unaryPlus: '+'
-  unaryMinus: '-'
-  bitNot: '~'
-  not: 'not'
-  pow: '^'
-  dotPow: '.^'
-  factorial: '!'
-}
-
-export type OperatorNodeOp = OperatorNodeMap[keyof OperatorNodeMap]
-export type OperatorNodeFn = keyof OperatorNodeMap
-
-export interface OperatorNode<
-  TOp extends OperatorNodeMap[TFn] = never,
-  TFn extends OperatorNodeFn = never,
-  TArgs extends MathNode[] = MathNode[]
-> extends MathNode {
-  type: 'OperatorNode'
-  isOperatorNode: true
-  op: TOp
-  fn: TFn
-  args: [...TArgs]
-  implicit: boolean
-  isUnary(): boolean
-  isBinary(): boolean
-}
-
-export interface OperatorNodeCtor extends MathNode {
-  new <
-    TOp extends OperatorNodeMap[TFn],
-    TFn extends OperatorNodeFn,
-    TArgs extends MathNode[]
-  >(
-    op: TOp,
-    fn: TFn,
-    args: [...TArgs],
-    implicit?: boolean
-  ): OperatorNode<TOp, TFn, TArgs>
-}
-export interface ParenthesisNode<
-  TContent extends MathNode = MathNode
-> extends MathNode {
-  type: 'ParenthesisNode'
-  isParenthesisNode: true
-  content: TContent
-}
-export interface ParenthesisNodeCtor {
-  new <TContent extends MathNode>(content: TContent): ParenthesisNode<TContent>
-}
-
-export interface RangeNode<
-  TStart extends MathNode = MathNode,
-  TEnd extends MathNode = MathNode,
-  TStep extends MathNode = MathNode
-> extends MathNode {
-  type: 'RangeNode'
-  isRangeNode: true
-  start: TStart
-  end: TEnd
-  step: TStep | null
-}
-export interface RangeNodeCtor {
-  new <
-    TStart extends MathNode = MathNode,
-    TEnd extends MathNode = MathNode,
-    TStep extends MathNode = MathNode
-  >(
-    start: TStart,
-    end: TEnd,
-    step?: TStep
-  ): RangeNode<TStart, TEnd, TStep>
-}
-
-export interface RelationalNode<
-  TParams extends MathNode[] = MathNode[]
-> extends MathNode {
-  type: 'RelationalNode'
-  isRelationalNode: true
-  conditionals: string[]
-  params: [...TParams]
-}
-export interface RelationalNodeCtor {
-  new <TParams extends MathNode[] = MathNode[]>(
-    conditionals: string[],
-    params: [...TParams]
-  ): RelationalNode<TParams>
-}
-
-export interface SymbolNode extends MathNode {
-  type: 'SymbolNode'
-  isSymbolNode: true
-  name: string
-}
-export interface SymbolNodeCtor {
-  new (name: string): SymbolNode
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onUndefinedSymbol: (name: string) => any
-}
-
-/**
- * @deprecated since version 11.3. Prefer `MathNode` instead
- */
-export type MathNodeCommon = MathNode
-
 export type MathJsFunctionName = keyof MathJsInstance
 
 export interface LUDecomposition {
@@ -4852,6 +4536,19 @@ export interface ResultSet {
   toJSON(): MathJSON
 }
 
+/**************************************************************************
+ * Node expression tree declarations
+ *
+ * The following section defines the interfaces and constructors for the
+ * base MathNode interface (corresponding to the base Node class
+ * in JavaScript) and all of the specialized Node types.
+ * Although they all have concrete JavaScript APIs, note that all of the
+ * specialized node interfaces have been made generic over the types of the
+ * attributes of the node, to allow a certain style of "specialized type
+ * guard" coding for processing Nodes. See
+ * [#2575](https://github.com/josdejong/mathjs/issues/2575) for details.
+ **************************************************************************
+ */
 export interface MathNode {
   isNode: true
   comment: string
@@ -5016,6 +4713,335 @@ export interface MathNode {
     callback: (node: MathNode, path: string, parent: MathNode) => void
   ): void
 }
+
+export interface NodeCtor {
+  new (): MathNode
+}
+
+export interface AccessorNode<
+  TObject extends MathNode = MathNode
+> extends MathNode {
+  type: 'AccessorNode'
+  isAccessorNode: true
+  object: TObject
+  index: IndexNode
+  readonly name: string | null
+  optionalChaining: boolean
+}
+export interface AccessorNodeCtor {
+  new <TObject extends MathNode = MathNode>(
+    object: TObject,
+    index: IndexNode,
+    optionalChaining?: boolean
+  ): AccessorNode<TObject>
+}
+
+export interface ArrayNode<
+  TItems extends MathNode[] = MathNode[]
+> extends MathNode {
+  type: 'ArrayNode'
+  isArrayNode: true
+  items: [...TItems]
+}
+export interface ArrayNodeCtor {
+  new <TItems extends MathNode[] = MathNode[]>(
+    items: [...TItems]
+  ): ArrayNode<TItems>
+}
+
+export interface AssignmentNode<
+  TValue extends MathNode = MathNode
+> extends MathNode {
+  type: 'AssignmentNode'
+  isAssignmentNode: true
+  object: SymbolNode | AccessorNode
+  index: IndexNode | null
+  value: TValue
+  readonly name: string | null
+}
+export interface AssignmentNodeCtor {
+  new <TValue extends MathNode = MathNode>(
+    object: SymbolNode,
+    value: TValue
+  ): AssignmentNode<TValue>
+  new <TValue extends MathNode = MathNode>(
+    object: SymbolNode | AccessorNode,
+    index: IndexNode,
+    value: TValue
+  ): AssignmentNode<TValue>
+}
+
+export interface BlockNode<TNode extends MathNode = MathNode> extends MathNode {
+  type: 'BlockNode'
+  isBlockNode: true
+  blocks: Array<{ node: TNode; visible: boolean }>
+}
+export interface BlockNodeCtor {
+  new <TNode extends MathNode = MathNode>(
+    arr: Array<{ node: TNode } | { node: TNode; visible: boolean }>
+  ): BlockNode
+}
+
+export interface ConditionalNode<
+  TCond extends MathNode = MathNode,
+  TTrueNode extends MathNode = MathNode,
+  TFalseNode extends MathNode = MathNode
+> extends MathNode {
+  type: 'ConditionalNode'
+  isConditionalNode: boolean
+  condition: TCond
+  trueExpr: TTrueNode
+  falseExpr: TFalseNode
+}
+export interface ConditionalNodeCtor {
+  new <
+    TCond extends MathNode = MathNode,
+    TTrueNode extends MathNode = MathNode,
+    TFalseNode extends MathNode = MathNode
+  >(
+    condition: TCond,
+    trueExpr: TTrueNode,
+    falseExpr: TFalseNode
+  ): ConditionalNode
+}
+
+export interface ConstantNode<
+  TValue extends
+    | string
+    | number
+    | boolean
+    | null
+    | undefined
+    | bigint
+    | BigNumber
+    | Fraction = number
+> extends MathNode {
+  type: 'ConstantNode'
+  isConstantNode: true
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  value: TValue
+}
+
+export interface ConstantNodeCtor {
+  new <
+    TValue extends
+      | string
+      | number
+      | boolean
+      | null
+      | undefined
+      | bigint
+      | BigNumber
+      | Fraction = string
+  >(
+    value: TValue
+  ): ConstantNode<TValue>
+}
+
+export interface FunctionAssignmentNode<
+  TExpr extends MathNode = MathNode
+> extends MathNode {
+  type: 'FunctionAssignmentNode'
+  isFunctionAssignmentNode: true
+  name: string
+  params: string[]
+  expr: TExpr
+}
+export interface FunctionAssignmentNodeCtor {
+  new <TExpr extends MathNode = MathNode>(
+    name: string,
+    params: string[],
+    expr: TExpr
+  ): FunctionAssignmentNode<TExpr>
+}
+
+export interface FunctionNode<
+  TFn extends MathNode = SymbolNode,
+  TArgs extends MathNode[] = MathNode[]
+> extends MathNode {
+  type: 'FunctionNode'
+  isFunctionNode: true
+  readonly name: string
+  fn: TFn
+  args: [...TArgs]
+}
+export interface FunctionNodeCtor {
+  new <TArgs extends MathNode[] = MathNode[]>(
+    fn: string,
+    args: [...TArgs]
+  ): FunctionNode<SymbolNode, TArgs>
+  new <
+    TFn extends MathNode = SymbolNode,
+    TArgs extends MathNode[] = MathNode[]
+  >(
+    fn: TFn,
+    args: [...TArgs]
+  ): FunctionNode<TFn, TArgs>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onUndefinedFunction: (name: string) => any
+}
+
+export interface IndexNode<
+  TDims extends MathNode[] = MathNode[]
+> extends MathNode {
+  type: 'IndexNode'
+  isIndexNode: true
+  dimensions: [...TDims]
+  dotNotation: boolean
+}
+export interface IndexNodeCtor {
+  new <TDims extends MathNode[] = MathNode[]>(dimensions: [...TDims]): IndexNode
+  new <TDims extends MathNode[] = MathNode[]>(
+    dimensions: [...TDims],
+    dotNotation: boolean
+  ): IndexNode<TDims>
+}
+
+export interface ObjectNode<
+  TProps extends Record<string, MathNode> = Record<string, MathNode>
+> extends MathNode {
+  type: 'ObjectNode'
+  isObjectNode: true
+  properties: TProps
+}
+export interface ObjectNodeCtor {
+  new <TProps extends Record<string, MathNode> = Record<string, MathNode>>(
+    properties: TProps
+  ): ObjectNode<TProps>
+}
+
+export type OperatorNodeMap = {
+  xor: 'xor'
+  and: 'and'
+  or: 'or'
+  bitOr: '|'
+  bitXor: '^|'
+  bitAnd: '&'
+  equal: '=='
+  unequal: '!='
+  smaller: '<'
+  larger: '>'
+  smallerEq: '<='
+  largerEq: '>='
+  leftShift: '<<'
+  rightArithShift: '>>'
+  rightLogShift: '>>>'
+  to: 'to'
+  add: '+'
+  subtract: '-'
+  multiply: '*'
+  divide: '/'
+  dotMultiply: '.*'
+  dotDivide: './'
+  mod: 'mod'
+  unaryPlus: '+'
+  unaryMinus: '-'
+  bitNot: '~'
+  not: 'not'
+  pow: '^'
+  dotPow: '.^'
+  factorial: '!'
+}
+
+export type OperatorNodeOp = OperatorNodeMap[keyof OperatorNodeMap]
+export type OperatorNodeFn = keyof OperatorNodeMap
+
+export interface OperatorNode<
+  TOp extends OperatorNodeMap[TFn] = never,
+  TFn extends OperatorNodeFn = never,
+  TArgs extends MathNode[] = MathNode[]
+> extends MathNode {
+  type: 'OperatorNode'
+  isOperatorNode: true
+  op: TOp
+  fn: TFn
+  args: [...TArgs]
+  implicit: boolean
+  isUnary(): boolean
+  isBinary(): boolean
+}
+
+export interface OperatorNodeCtor extends MathNode {
+  new <
+    TOp extends OperatorNodeMap[TFn],
+    TFn extends OperatorNodeFn,
+    TArgs extends MathNode[]
+  >(
+    op: TOp,
+    fn: TFn,
+    args: [...TArgs],
+    implicit?: boolean
+  ): OperatorNode<TOp, TFn, TArgs>
+}
+export interface ParenthesisNode<
+  TContent extends MathNode = MathNode
+> extends MathNode {
+  type: 'ParenthesisNode'
+  isParenthesisNode: true
+  content: TContent
+}
+export interface ParenthesisNodeCtor {
+  new <TContent extends MathNode>(content: TContent): ParenthesisNode<TContent>
+}
+
+export interface RangeNode<
+  TStart extends MathNode = MathNode,
+  TEnd extends MathNode = MathNode,
+  TStep extends MathNode = MathNode
+> extends MathNode {
+  type: 'RangeNode'
+  isRangeNode: true
+  start: TStart
+  end: TEnd
+  step: TStep | null
+}
+export interface RangeNodeCtor {
+  new <
+    TStart extends MathNode = MathNode,
+    TEnd extends MathNode = MathNode,
+    TStep extends MathNode = MathNode
+  >(
+    start: TStart,
+    end: TEnd,
+    step?: TStep
+  ): RangeNode<TStart, TEnd, TStep>
+}
+
+export interface RelationalNode<
+  TParams extends MathNode[] = MathNode[]
+> extends MathNode {
+  type: 'RelationalNode'
+  isRelationalNode: true
+  conditionals: string[]
+  params: [...TParams]
+}
+export interface RelationalNodeCtor {
+  new <TParams extends MathNode[] = MathNode[]>(
+    conditionals: string[],
+    params: [...TParams]
+  ): RelationalNode<TParams>
+}
+
+export interface SymbolNode extends MathNode {
+  type: 'SymbolNode'
+  isSymbolNode: true
+  name: string
+}
+export interface SymbolNodeCtor {
+  new (name: string): SymbolNode
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onUndefinedSymbol: (name: string) => any
+}
+
+/**
+ * @deprecated since version 11.3. Prefer `MathNode` instead
+ */
+export type MathNodeCommon = MathNode
+
+/**************************
+ * End of Node declarations
+ **************************
+ */
 
 export interface Parser {
   /**
