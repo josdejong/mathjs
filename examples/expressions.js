@@ -155,7 +155,7 @@ print(myParser.evaluate('l[2, :] = [7, 8]')) // [7, 8]
 print(myParser.evaluate('l')) // [[5, 6], [7, 8]]
 print(myParser.evaluate('m = k * l')) // [[19, 22], [43, 50]]
 print(myParser.evaluate('n = m[2, 1]')) // 43
-print(myParser.evaluate('n = m[:, 1]')) // [[19], [43]]
+print(myParser.evaluate('n = m[:, 1]')) // [19, 43]
 
 // get and set variables and functions
 console.log('\nget and set variables and function in the scope of the parser')

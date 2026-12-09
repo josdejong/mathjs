@@ -57,12 +57,16 @@ integrate.transform = function (args, math, scope) {
   const end = args[3].compile().evaluate(scope)
   const step = args[4] && args[4].compile().evaluate(scope) // step is optional
 
+  // create a new scope, linked to the provided scope. We use this new scope
+  // to apply the variable.
+  const fnScope = new Map(scope)
+
   // construct a function which evaluates the first parameter f after applying
   // a value for parameter x.
   const fnCode = args[0].compile()
   const f = function (x) {
-    scope.set(variable, x)
-    return fnCode.evaluate(scope)
+    fnScope.set(variable, x)
+    return fnCode.evaluate(fnScope)
   }
 
   // execute the integration
