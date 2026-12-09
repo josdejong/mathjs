@@ -1700,10 +1700,12 @@ Matrices examples
     expectTypeOf(matrixSvd.S).toMatchTypeOf<Matrix>()
     expectTypeOf(matrixSvd.V).toMatchTypeOf<Matrix>()
 
-    const chained = math.chain([
-      [1, 2],
-      [3, 4]
-    ]).svd()
+    const chained = math
+      .chain([
+        [1, 2],
+        [3, 4]
+      ])
+      .svd()
     expectTypeOf(chained.done().U).toMatchTypeOf<MathArray>()
   }
 }
