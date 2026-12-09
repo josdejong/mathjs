@@ -12,13 +12,15 @@ describe('fraction', function () {
   })
 
   it('should create a fraction from an irrational number', function () {
-    equalFraction(math.fraction(math.pi), new Fraction(11985110, 3814979))
+    equalFraction(math.fraction(math.pi), new Fraction(80143857n, 25510582n))
   })
 
   it('should fail to create a fraction in case of non-integer quotient', function () {
-    assert.throws(() => math.fraction(4, 5.1), /Parameters must be integer/)
-    assert.throws(() => math.fraction(62.8, 10), /Parameters must be integer/)
-    assert.throws(() => math.fraction(Infinity, 3), /Parameters must be integer/)
+    assert.throws(() => math.fraction(4, 5.1), /RangeError: 5.1.*not.*integer/)
+    assert.throws(() => math.fraction(62.8, 10),
+      /RangeError: 62.8.*not.*integer/)
+    assert.throws(() => math.fraction(Infinity, 3),
+      /RangeError: Infinity.*not.*integer/)
   })
 
   it('should create a fraction from a quotient regardless of integrality', function () {

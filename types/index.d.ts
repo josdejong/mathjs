@@ -362,6 +362,16 @@ export interface MathJsInstance extends MathJsFactory {
    ************************************************************************/
 
   /**
+   * Create an array
+   * @param x  Value to convert
+   * @returns The created array
+   */
+  array(s: string): Array<string>
+  array(z: Complex): Array<number>
+  array<T extends MathNumericType>(m: MathCollection<T>): MathArray<T>
+  array(n?: MathNumericType): Array<MathNumericType>
+
+  /**
    * Create a BigNumber, which can store numbers with arbitrary precision.
    * When a matrix is provided, all elements will be converted to
    * BigNumber.
@@ -369,21 +379,41 @@ export interface MathJsInstance extends MathJsFactory {
    * @returns The created bignumber
    */
   bignumber(
-    x?: number | string | Fraction | BigNumber | bigint | Unit | boolean | null
+    x?: number | string | Fraction | BigNumber | bigint | boolean | null,
+    options?: ConversionOptions
   ): BigNumber
-  bignumber<T extends MathCollection>(x: T): T
+  bignumber(u: Unit): Unit
+  bignumber<U extends ConversionOptions>(
+    u: Unit,
+    options: U
+  ): U extends { uniformType: true } ? BigNumber : Unit
+  bignumber(u: Unit, dim: Unit | string): BigNumber
+  bignumber<T extends MathScalarType | string>(
+    x: MathCollection<T>
+  ): MathCollection<BigNumber>
+  bignumber<T extends MathScalarType | string, U extends ConversionOptions>(
+    x: MathCollection<T>,
+    options: U
+  ): U extends { uniformType: true } ? BigNumber : MathCollection<BigNumber>
 
   /**
    * Create a bigint, which can store integers with arbitrary precision.
    * When a matrix is provided, all elements will be converted to
-   * bigint.
+   * bigint, unless the `uniformType` option is true.
    * @param x Value for the integer, 0 by default.
    * @returns The created bigint
    */
   bigint(
-    x?: number | string | Fraction | BigNumber | bigint | boolean | null
+    x?: number | string | Fraction | BigNumber | bigint | boolean | null,
+    options?: ConversionOptions
   ): bigint
-  bigint<T extends MathCollection>(x: T): T
+  bigint<T extends MathNumericType | string>(
+    x: MathCollection<T>
+  ): MathCollection<bigint>
+  bigint<T extends MathNumericType | string, U extends ConversionOptions>(
+    x: MathCollection<T>,
+    options: U
+  ): U extends { uniformType: true } ? bigint : MathCollection<bigint>
 
   /**
    * Create a boolean or convert a string or number to a boolean. In case
@@ -393,8 +423,17 @@ export interface MathJsInstance extends MathJsFactory {
    * @param x A value of any type
    * @returns The boolean value
    */
-  boolean(x: string | number | boolean | null): boolean
-  boolean(x: MathCollection): MathCollection
+  boolean(
+    x: string | number | boolean | bigint | BigNumber | Fraction | null,
+    options?: ConversionOptions // ignored
+  ): boolean
+  boolean<T extends MathNumericType | string>(
+    x: MathCollection<T>
+  ): MathCollection<boolean>
+  boolean<T extends MathNumericType | string, U extends ConversionOptions>(
+    x: MathCollection<T>,
+    options?: U
+  ): U extends { uniformType: true } ? boolean : MathCollection<boolean>
 
   /**
    * Wrap any value in a chain, allowing to perform chained operations on
@@ -418,15 +457,28 @@ export interface MathJsInstance extends MathJsFactory {
    * complex number
    * @returns Returns a complex value
    */
-  complex(arg?: MathNumericType | string | PolarCoordinates): Complex
-  complex(arg?: MathCollection): MathCollection
+  complex(
+    arg?: MathNumericType | string | PolarCoordinates | CartesianComplex,
+    options?: ConversionOptions
+  ): Complex
+  complex<T extends MathNumericType | string>(
+    arg: MathCollection<T>
+  ): MathCollection<Complex>
+  complex<T extends MathNumericType | string, U extends ConversionOptions>(
+    arg: MathCollection<T>,
+    options: U
+  ): U extends { uniformType: true } ? Complex : MathCollection<Complex>
   /**
    * @param re Argument specifying the real part of the complex number
    * @param im Argument specifying the imaginary part of the complex
    * number
    * @returns Returns a complex value
    */
-  complex(re: number, im: number): Complex
+  complex(
+    re: MathNumericType | string,
+    im: MathNumericType | string,
+    options?: ConversionOptions
+  ): Complex
 
   /**
    * Create a user-defined unit and register it with the Unit type.
@@ -532,10 +584,18 @@ export interface MathJsInstance extends MathJsFactory {
    * @returns The created number
    */
   number(
-    value?:
-      string | number | BigNumber | bigint | Fraction | boolean | Unit | null
+    value?: string | number | BigNumber | bigint | Fraction | boolean | null,
+    options?: ConversionOptions
   ): number
-  number(value?: MathCollection): number | MathCollection
+  number(value: Unit): Unit
+  number<U extends ConversionOptions>(
+    value: Unit,
+    options: U
+  ): U extends { uniformType: true } ? number : Unit
+  number(
+    value?: MathCollection,
+    options?: ConversionOptions
+  ): number | MathCollection<number>
   /**
    * @param value Value to be converted
    * @param valuelessUnit A valueless unit, used to convert a unit to a
@@ -3933,6 +3993,7 @@ export const {
   UnitDependencies,
 
   // construction function dependencies
+  arrayDependencies,
   bignumberDependencies,
   bigintDependencies,
   booleanDependencies,
@@ -4329,9 +4390,19 @@ export interface Complex {
   compare(a: Complex, b: Complex): number
 }
 
-export interface PolarCoordinates {
-  r: number
-  phi: number
+export type PolarCoordinates =
+  | {
+      r: MathNumericType | string
+      phi: MathNumericType | string
+    }
+  | {
+      abs: MathNumericType | string
+      arg: MathNumericType | string
+    }
+
+export type CartesianComplex = {
+  re: MathNumericType | string
+  im: MathNumericType | string
 }
 
 export interface MathJSON {
@@ -4434,6 +4505,12 @@ export interface CreateUnitOptions {
   aliases?: string[]
   offset?: number
   override?: boolean
+}
+
+export type ConversionOptions = {
+  safe?: boolean
+  round?: string
+  uniformType?: boolean
 }
 
 export type SimplifyContext = Partial<
@@ -5174,16 +5251,41 @@ export interface MathJsChain<TValue> {
    ************************************************************************/
 
   /**
+   * Create an array
+   * @param x  Value to convert
+   * @returns The created array
+   */
+  array(this: MathJsChain<string>): MathJsChain<Array<string>>
+  array(this: MathJsChain<Complex>): MathJsChain<Array<number>>
+  array<T extends MathNumericType>(
+    this: MathJsChain<MathCollection<T>>
+  ): MathJsChain<MathArray<T>>
+  array(this: MathJsChain<MathNumericType>): MathJsChain<Array<MathNumericType>>
+
+  /**
    * Create a BigNumber, which can store numbers with arbitrary precision.
    * When a matrix is provided, all elements will be converted to
    * BigNumber.
    */
   bignumber(
     this: MathJsChain<
-      number | string | Fraction | BigNumber | bigint | Unit | boolean | null
-    >
+      number | string | Fraction | BigNumber | bigint | boolean | null
+    >,
+    options?: ConversionOptions
   ): MathJsChain<BigNumber>
-  bignumber<T extends MathCollection>(this: MathJsChain<T>): MathJsChain<T>
+  bignumber(
+    this: MathJsChain<Unit>,
+    options?: ConversionOptions
+  ): MathJsChain<Unit> | MathJsChain<BigNumber>
+  bignumber<T extends MathScalarType | string>(
+    this: MathJsChain<MathCollection<T>>
+  ): MathJsChain<MathCollection<BigNumber>>
+  bignumber<T extends MathScalarType | string, U extends ConversionOptions>(
+    this: MathJsChain<MathCollection<T>>,
+    options: U
+  ): U extends { uniformType: true }
+    ? MathJsChain<BigNumber>
+    : MathJsChain<MathCollection<BigNumber>>
 
   /**
    * Create a bigint, which can store integers with arbitrary precision.
@@ -5192,9 +5294,18 @@ export interface MathJsChain<TValue> {
   bigint(
     this: MathJsChain<
       number | string | Fraction | BigNumber | bigint | boolean | null
-    >
+    >,
+    options?: ConversionOptions
   ): MathJsChain<bigint>
-  bigint<T extends MathCollection>(this: MathJsChain<T>): MathJsChain<T>
+  bigint<T extends MathNumericType | string>(
+    this: MathJsChain<MathCollection<T>>
+  ): MathJsChain<MathCollection<bigint>>
+  bigint<T extends MathNumericType | string, U extends ConversionOptions>(
+    this: MathJsChain<MathCollection<T>>,
+    options: U
+  ): U extends { uniformType: true }
+    ? MathJsChain<bigint>
+    : MathJsChain<MathCollection<bigint>>
 
   /**
    * Create a boolean or convert a string or number to a boolean. In case
@@ -5203,9 +5314,19 @@ export interface MathJsChain<TValue> {
    * When value is a matrix, all elements will be converted to boolean.
    */
   boolean(
-    this: MathJsChain<string | number | boolean | null>
+    this: MathJsChain<
+      string | number | bigint | BigNumber | Fraction | boolean | null
+    >
   ): MathJsChain<boolean>
-  boolean(this: MathJsChain<MathCollection>): MathJsChain<MathCollection>
+  boolean<T extends MathNumericType | string>(
+    this: MathJsChain<MathCollection<T>>
+  ): MathJsChain<MathCollection<boolean>>
+  boolean<T extends MathNumericType | string, U extends ConversionOptions>(
+    this: MathJsChain<MathCollection<T>>,
+    options: U
+  ): U extends { uniformType: true }
+    ? MathJsChain<boolean>
+    : MathJsChain<MathCollection<boolean>>
 
   /**
    * Create a complex value or convert a value to a complex value.
@@ -5213,10 +5334,30 @@ export interface MathJsChain<TValue> {
    * number
    */
   complex(
-    this: MathJsChain<Complex | string | PolarCoordinates>,
-    im?: number
+    this: MathJsChain<
+      MathNumericType | string | PolarCoordinates | CartesianComplex
+    >,
+    options?: ConversionOptions
   ): MathJsChain<Complex>
-  complex(this: MathJsChain<MathCollection>): MathJsChain<MathCollection>
+  complex(
+    this: MathJsChain<MathNumericType | string>,
+    im: MathNumericType | string,
+    options?: ConversionOptions
+  ): MathJsChain<Complex>
+  complex<
+    T extends MathNumericType | string | PolarCoordinates | CartesianComplex
+  >(
+    this: MathJsChain<MathCollection<T>>
+  ): MathJsChain<MathCollection<Complex>>
+  complex<
+    T extends MathNumericType | string | PolarCoordinates | CartesianComplex,
+    U extends ConversionOptions
+  >(
+    this: MathJsChain<MathCollection<T>>,
+    options: U
+  ): U extends { uniformType: true }
+    ? MathJsChain<Complex>
+    : MathJsChain<MathCollection<Complex>>
 
   /**
    * Create a user-defined unit and register it with the Unit type.
@@ -5297,14 +5438,23 @@ export interface MathJsChain<TValue> {
    */
   number(
     this: MathJsChain<
-      string | number | BigNumber | bigint | Fraction | boolean | Unit | null
+      string | number | BigNumber | bigint | Fraction | boolean | null
     >,
+    options?: ConversionOptions
+  ): MathJsChain<number>
+  number(
+    this: MathJsChain<Unit>,
     valuelessUnit?: Unit | string
   ): MathJsChain<number>
   number(
+    this: MathJsChain<Unit>,
+    options?: ConversionOptions
+  ): MathJsChain<number> | MathJsChain<Unit>
+  number(this: MathJsChain<MathCollection>): MathJsChain<MathCollection<number>>
+  number(
     this: MathJsChain<MathCollection>,
-    valuelessUnit?: Unit | string
-  ): MathJsChain<MathCollection>
+    options?: ConversionOptions
+  ): MathJsChain<MathCollection<number>> | MathJsChain<number>
 
   /**
    * Convert a numeric input to a specific numeric type: number, BigNumber, bigint, or Fraction.
@@ -7846,6 +7996,7 @@ export const {
   replacer,
 
   // Construction functions
+  array,
   bignumber,
   bigint,
   boolean,
