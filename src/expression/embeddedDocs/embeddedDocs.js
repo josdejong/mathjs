@@ -128,6 +128,7 @@ import { diagDocs } from './function/matrix/diag.js'
 import { diffDocs } from './function/matrix/diff.js'
 import { dotDocs } from './function/matrix/dot.js'
 import { eigsDocs } from './function/matrix/eigs.js'
+import { svdDocs } from './function/matrix/svd.js'
 import { filterDocs } from './function/matrix/filter.js'
 import { flattenDocs } from './function/matrix/flatten.js'
 import { forEachDocs } from './function/matrix/forEach.js'
@@ -475,6 +476,7 @@ export const embeddedDocs = {
   forEach: forEachDocs,
   inv: invDocs,
   pinv: pinvDocs,
+  svd: svdDocs,
   eigs: eigsDocs,
   kron: kronDocs,
   matrixFromFunction: matrixFromFunctionDocs,
