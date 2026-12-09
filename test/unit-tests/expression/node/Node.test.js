@@ -9,7 +9,7 @@ describe('Node', function () {
     this.value = value
   }
   MyNode.prototype = new Node()
-  MyNode.prototype.forEach = function () {}
+  MyNode.prototype.forEach = function () { }
   MyNode.prototype.map = function () {
     return new MyNode(this.value)
   }
@@ -113,6 +113,75 @@ describe('Node', function () {
     ])
   })
 
+  it('should compose multiple transform callbacks passed as arguments', function () {
+    const expr = math.parse('x + y')
+    const replaceX = (node) =>
+      node.isSymbolNode && node.name === 'x'
+        ? math.parse('a + 1')
+        : node
+    const replaceA = (node) =>
+      node.isSymbolNode && node.name === 'a'
+        ? new math.ConstantNode(2)
+        : node
+    const replaceY = (node) =>
+      node.isSymbolNode && node.name === 'y'
+        ? new math.ConstantNode(3)
+        : node
+
+    const res = expr.transform(replaceX, replaceA, replaceY)
+    assert.strictEqual(res.toString(), '2 + 1 + 3')
+    assert.strictEqual(
+      res.toString(),
+      expr.transform(replaceX).transform(replaceA).transform(replaceY).toString()
+    )
+  })
+
+  it('should compose multiple transform callbacks passed as an array', function () {
+    const expr = math.parse('x * 2 + y')
+    const replaceX = (node) =>
+      node.isSymbolNode && node.name === 'x'
+        ? new math.ConstantNode(5)
+        : node
+    const replaceY = (node) =>
+      node.isSymbolNode && node.name === 'y'
+        ? new math.ConstantNode(10)
+        : node
+
+    const res = expr.transform([replaceX, replaceY])
+    assert.strictEqual(res.toString(), '5 * 2 + 10')
+    assert.strictEqual(
+      res.toString(),
+      expr.transform(replaceX).transform(replaceY).toString()
+    )
+  })
+
+  it('should compose mixed argument and array transform callbacks', function () {
+    const expr = math.parse('x + y + z')
+    const t1 = (node) =>
+      node.isSymbolNode && node.name === 'x' ? new math.ConstantNode(1) : node
+    const t2 = (node) =>
+      node.isSymbolNode && node.name === 'y' ? new math.ConstantNode(2) : node
+    const t3 = (node) =>
+      node.isSymbolNode && node.name === 'z' ? new math.ConstantNode(3) : node
+
+    assert.strictEqual(expr.transform(t1, [t2, t3]).toString(), '1 + 2 + 3')
+  })
+
+  it('should return the original node when transform is called with no callbacks or empty array', function () {
+    const expr = math.parse('x + 1')
+    assert.strictEqual(expr.transform(), expr)
+    assert.strictEqual(expr.transform([]), expr)
+  })
+
+  it('should throw a TypeError when a non-function is passed to transform', function () {
+    const expr = math.parse('x + 1')
+    const identity = (node) => node
+
+    assert.throws(() => expr.transform('not a function'), TypeError)
+    assert.throws(() => expr.transform(identity, 42), TypeError)
+    assert.throws(() => expr.transform([identity, null]), TypeError)
+  })
+
   it('should throw an error when cloning a Node interface', function () {
     assert.throws(function () {
       const a = new Node()
@@ -175,9 +244,9 @@ describe('Node', function () {
   })
 
   it('should ignore custom toString if it returns nothing', function () {
-    const callback1 = function (node, callback) {}
+    const callback1 = function (node, callback) { }
     const callback2 = {
-      bla: function (node, callbacks) {}
+      bla: function (node, callbacks) { }
     }
     const mymath = math.create()
     mymath.Node.prototype._toString = function () {
@@ -192,9 +261,9 @@ describe('Node', function () {
   })
 
   it('should ignore custom toTex if it returns nothing', function () {
-    const callback1 = function (node, callback) {}
+    const callback1 = function (node, callback) { }
     const callback2 = {
-      bla: function (node, callbacks) {}
+      bla: function (node, callbacks) { }
     }
     const mymath = math.create()
     mymath.Node.prototype._toTex = function () {
