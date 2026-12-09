@@ -59,7 +59,7 @@ manipulate matrices
 [[5, 6], [7, 8]]
 [[19, 22], [43, 50]]
 43
-[[19], [43]]
+[19, 43]
 
 get and set variables and function in the scope of the parser
 x = 3.5

@@ -4,28 +4,50 @@ Object scope: {
   scalar: 1,
   area: [Function: area] {
     signatures: { 'any,any': [Function (anonymous)] },
-    syntax: 'area(length, width)'
+    _typedFunctionData: { signatures: [Array], signatureMap: [Map] },
+    syntax: 'area(length, width)',
+    expr: 'length * width * scalar'
   },
   A: 18
 }
-Map-like scope (simple Map): undefined
-Map-like scope (MapScope example): Map(5) {
+Map-like scope (Map example): Map(5) {
   'x' => 3,
   'y' => 6,
   'scalar' => 1,
   'area' => [Function: area] {
     signatures: { 'any,any': [Function (anonymous)] },
-    syntax: 'area(length, width)'
+    _typedFunctionData: { signatures: [Array], signatureMap: [Map] },
+    syntax: 'area(length, width)',
+    expr: 'length * width * scalar'
   },
   'A' => 18
 }
-Map-like scope (AdvancedScope example): Map(5) {
-  'x' => 3,
-  'y' => 6,
-  'scalar' => 1,
-  'area' => [Function: area] {
-    signatures: { 'any,any': [Function (anonymous)] },
-    syntax: 'area(length, width)'
+Map-like scope (CustomMap example): CustomMap {
+  localScope: Map(5) {
+    'x' => 3,
+    'y' => 6,
+    'scalar' => 1,
+    'area' => [Function: area] {
+      signatures: [Object],
+      _typedFunctionData: [Object],
+      syntax: 'area(length, width)',
+      expr: 'length * width * scalar'
+    },
+    'A' => 18
+  }
+}
+Map-like scope (AdvancedCustomMap example): AdvancedCustomMap {
+  localScope: Map(5) {
+    'x' => 3,
+    'y' => 6,
+    'scalar' => 1,
+    'area' => [Function: area] {
+      signatures: [Object],
+      _typedFunctionData: [Object],
+      syntax: 'area(length, width)',
+      expr: 'length * width * scalar'
+    },
+    'A' => 18
   },
-  'A' => 18
+  parentScope: undefined
 }
