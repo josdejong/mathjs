@@ -4676,9 +4676,38 @@ export interface MathNode {
    * transformed.toString(); // returns '(3 ^ 2) + (5 * 3)'
    * ```
    */
+  transform(): this
   transform<TResult>(
     callback: (node: this, path: string, parent: MathNode) => TResult
   ): TResult
+  transform<T1, T2>(
+    callback1: (node: this, path: string, parent: MathNode) => T1,
+    callback2: (node: T1, path: string, parent: MathNode) => T2
+  ): T2
+  transform<T1, T2, T3>(
+    callback1: (node: this, path: string, parent: MathNode) => T1,
+    callback2: (node: T1, path: string, parent: MathNode) => T2,
+    callback3: (node: T2, path: string, parent: MathNode) => T3
+  ): T3
+  transform<T1, T2>(
+    callbacks: [
+      (node: this, path: string, parent: MathNode) => T1,
+      (node: T1, path: string, parent: MathNode) => T2
+    ]
+  ): T2
+  transform<T1, T2, T3>(
+    callbacks: [
+      (node: this, path: string, parent: MathNode) => T1,
+      (node: T1, path: string, parent: MathNode) => T2,
+      (node: T2, path: string, parent: MathNode) => T3
+    ]
+  ): T3
+  transform(
+    ...callbacks: Array<
+      | ((node: MathNode, path: string, parent: MathNode) => MathNode)
+      | Array<(node: MathNode, path: string, parent: MathNode) => MathNode>
+    >
+  ): MathNode
 
   /**
    * `traverse(callback)`

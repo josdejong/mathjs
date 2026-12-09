@@ -132,40 +132,56 @@ export const createNode = /* #__PURE__ */ factory(name, dependencies, ({ mathWit
     }
 
     /**
-     * Recursively transform a node tree via a transform function.
+     * Recursively transform a node tree via one or more transform functions.
+     * Multiple callbacks can be passed as separate arguments or inside an array,
+     * and are applied sequentially from left to right.
      *
      * For example, to replace all nodes of type SymbolNode having name 'x' with
      * a ConstantNode with value 2:
      *
      *     const res = Node.transform(function (node, path, parent) {
-     *       if (node && node.isSymbolNode) && (node.name === 'x')) {
+     *       if (node && node.isSymbolNode && (node.name === 'x')) {
      *         return new ConstantNode(2)
-     *       }
-     *       else {
+     *       } else {
      *         return node
      *       }
      *     })
      *
-     * @param {function(node: Node, path: string, parent: Node) : Node} callback
-     *          A mapping function accepting a node, and returning
-     *          a replacement for the node or the original node. The "signature"
-     *          of the callback must be:
+     * @param {...(function(node: Node, path: string, parent: Node) : Node | Array<function(node: Node, path: string, parent: Node) : Node>)} args
+     *          One or more mapping functions (or an array of mapping functions)
+     *          accepting a node, and returning a replacement for the node or
+     *          the original node. The "signature" of each callback must be:
      *          callback(node: Node, index: string, parent: Node) : Node
      * @return {Node} Returns the original node or its replacement
      */
-    transform (callback) {
-      function _transform (child, path, parent) {
-        const replacement = callback(child, path, parent)
+    transform (...args) {
+      const callbacks = args.flat()
 
-        if (replacement !== child) {
-          // stop iterating when the node is replaced
-          return replacement
+      for (const callback of callbacks) {
+        if (typeof callback !== 'function') {
+          throw new TypeError('Transform callback must be a function')
         }
-
-        return child.map(_transform)
       }
 
-      return _transform(this, null, null)
+      function applyTransform (root, callback) {
+        function _transform (child, path, parent) {
+          const replacement = callback(child, path, parent)
+
+          if (replacement !== child) {
+            // stop iterating when the node is replaced
+            return replacement
+          }
+
+          return child.map(_transform)
+        }
+
+        return _transform(root, null, null)
+      }
+
+      return callbacks.reduce(
+        (currentNode, callback) => applyTransform(currentNode, callback),
+        this
+      )
     }
 
     /**
