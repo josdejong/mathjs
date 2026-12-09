@@ -14,6 +14,9 @@
 - Feat: Allow all numeric types to appear anywhere within matrix/array
   indices. Also streamlines index processing, inspired by #3846 from @g4lb,
   improving performance significantly on the subset benchmark (#3860).
+- Feat: Add function `svd` to compute the singular value decomposition of a
+  matrix with a one-sided Jacobi iteration, which does not square the condition
+  number of the input (#3877). Thanks @h4444433333.
 
 # 2026-11-23, 15.3.0
 
