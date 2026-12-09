@@ -3256,8 +3256,45 @@ Match types of exact positional arguments.
 
   const mathCollection = math.concat([1, 2, 3], [1], [4, 5])
   const e = math.mode(mathCollection)
-  expectTypeOf(e).toMatchTypeOf<MathScalarType[]>()
+  expectTypeOf(e).toMatchTypeOf<MathScalarType[] | Matrix>()
   assert.deepStrictEqual(e, [1])
+
+  // a Matrix gives a Matrix
+  const f = math.mode(math.matrix([1, 2, 2]))
+  expectTypeOf(f).toMatchTypeOf<Matrix>()
+  assert.deepStrictEqual(f, math.matrix([2]))
+
+  // arrays of strings, of any dimension, give a 1-dimensional array
+  const g = math.mode(['a', 'b', 'a'])
+  expectTypeOf(g).toMatchTypeOf<string[]>()
+  assert.deepStrictEqual(g, ['a'])
+
+  const h = math.mode<string>([
+    ['a', 'b'],
+    ['b', 'c']
+  ])
+  expectTypeOf(h).toMatchTypeOf<string[]>()
+  assert.deepStrictEqual(h, ['b'])
+
+  // a Matrix of strings gives a Matrix of strings
+  const stringMatrix = math.matrix(['a', 'b', 'a']) as unknown as Matrix<string>
+  const i = math.mode(stringMatrix)
+  expectTypeOf(i).toMatchTypeOf<Matrix<string>>()
+  assert.deepStrictEqual(i, math.matrix(['a']))
+
+  // other scalar types
+  const j = math.mode([math.bignumber(1), math.bignumber(2), math.bignumber(2)])
+  expectTypeOf(j).toMatchTypeOf<BigNumber[]>()
+  assert.deepStrictEqual(j, [math.bignumber(2)])
+
+  // a Matrix that is a sparse matrix also gives a (dense) Matrix
+  const k = math.mode(
+    math.sparse([
+      [0, 1],
+      [1, 0]
+    ])
+  )
+  expectTypeOf(k).toMatchTypeOf<Matrix>()
 }
 
 /**
