@@ -76,9 +76,9 @@ export const createFraction = /* #__PURE__ */ factory(name, dependencies, ({ typ
    *    v3     Added conversion from BigNumber
    *    v2     Created
    *
-   * @param {number | string | Fraction | BigNumber | bigint | Unit | Array | Matrix} [args]
-   *            Arguments specifying the value, or numerator and denominator of
-   *            the fraction
+   * @param {number | string | Fraction | BigNumber | bigint | Unit | Array | Matrix} args
+   *    One ot two arguments specifying the value, or numerator and denominator,
+   *    of the fraction
    * @param {Object} [options]  defaults to {safe: false, uniformType: false}
    * @return {Fraction | Array | Matrix} Returns the generated fraction(s)
    */

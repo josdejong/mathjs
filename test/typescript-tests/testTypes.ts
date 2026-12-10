@@ -1499,18 +1499,80 @@ Matrices examples
       (i: number[]) => math.fraction(i[0], i[1] + 1),
       'dense'
     )
-    const j: number[][] = math.matrixFromRows(
+    const arrayRowsOnly: number[][] = math.matrixFromRows([1, 2, 3], [4, 5, 6])
+    assert.deepStrictEqual(arrayRowsOnly, [
+      [1, 2, 3],
+      [4, 5, 6]
+    ])
+    const arrayColumnsOnly: number[][] = math.matrixFromColumns(
+      [1, 2, 3],
+      [4, 5, 6]
+    )
+    assert.deepStrictEqual(arrayColumnsOnly, [
+      [1, 4],
+      [2, 5],
+      [3, 6]
+    ])
+    const matrixRowsOnly: Matrix<MathNumericType> = math.matrixFromRows(
+      math.matrix([1, 2, 3]),
+      math.matrix([4, 5, 6])
+    )
+    assert.deepStrictEqual(matrixRowsOnly.toArray(), [
+      [1, 2, 3],
+      [4, 5, 6]
+    ])
+    const matrixColumnsOnly: Matrix<MathNumericType> = math.matrixFromColumns(
+      math.matrix([1, 2, 3]),
+      math.matrix([4, 5, 6])
+    )
+    assert.deepStrictEqual(matrixColumnsOnly.toArray(), [
+      [1, 4],
+      [2, 5],
+      [3, 6]
+    ])
+    const j: Matrix<MathNumericType> = math.matrixFromRows(
       [1, 2, 3],
       math.matrix([[4], [5], [6]])
     )
-    assert.strictEqual(j[1][2], 6)
+    assert.deepStrictEqual(j.toArray(), [
+      [1, 2, 3],
+      [4, 5, 6]
+    ])
     const _k: Matrix = math.matrixFromRows(f, math.row(h, 1))
-    const l: number[][] = math.matrixFromColumns(
+    const l: Matrix<MathNumericType> = math.matrixFromColumns(
       [1, 2, 3],
       math.matrix([[4], [5], [6]])
     )
-    assert.strictEqual(l[2][1], 6)
+    assert.deepStrictEqual(l.toArray(), [
+      [1, 4],
+      [2, 5],
+      [3, 6]
+    ])
     const _m: Matrix = math.matrixFromColumns(f, math.row(h, 1))
+
+    const chainedArrayRows: number[][] = math
+      .chain([1, 2, 3])
+      .matrixFromRows()
+      .done()
+    assert.deepStrictEqual(chainedArrayRows, [[1, 2, 3]])
+
+    const chainedArrayColumns: number[][] = math
+      .chain([1, 2, 3])
+      .matrixFromColumns()
+      .done()
+    assert.deepStrictEqual(chainedArrayColumns, [[1], [2], [3]])
+
+    const chainedMatrixRows: Matrix<MathNumericType> = math
+      .chain(math.matrix([1, 2, 3]))
+      .matrixFromRows()
+      .done()
+    assert.deepStrictEqual(chainedMatrixRows.toArray(), [[1, 2, 3]])
+
+    const chainedMatrixColumns: Matrix<MathNumericType> = math
+      .chain(math.matrix([1, 2, 3]))
+      .matrixFromColumns()
+      .done()
+    assert.deepStrictEqual(chainedMatrixColumns.toArray(), [[1], [2], [3]])
   }
 
   // get a sub matrix

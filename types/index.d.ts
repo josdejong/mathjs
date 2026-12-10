@@ -1144,19 +1144,19 @@ export interface MathJsInstance extends MathJsFactory {
    * Create a dense matrix from vectors as individual rows. If you pass column vectors, they will be transposed (but not conjugated!)
    * @param rows - a multi-dimensional number array or matrix
    */
-  matrixFromRows(...rows: Matrix[]): Matrix
+  matrixFromRows<T extends MathScalarType>(...rows: (T[] | [T][])[]): T[][]
   matrixFromRows<T extends MathScalarType>(
-    ...rows: (T[] | [T][] | Matrix)[]
-  ): T[][]
+    ...rows: (T[] | [T][] | Matrix<T>)[]
+  ): Matrix<T>
 
   /**
    * Create a dense matrix from vectors as individual columns. If you pass row vectors, they will be transposed (but not conjugated!)
    * @param cols - a multi-dimensional number array or matrix
    */
-  matrixFromColumns(...cols: Matrix[]): Matrix
+  matrixFromColumns<T extends MathScalarType>(...cols: (T[] | [T][])[]): T[][]
   matrixFromColumns<T extends MathScalarType>(
-    ...cols: (T[] | [T][] | Matrix)[]
-  ): T[][]
+    ...cols: (T[] | [T][] | Matrix<T>)[]
+  ): Matrix<T>
   /**
    * Create a matrix by evaluating a generating function at each index. The simplest overload returns a multi-dimensional array as long as size is an array. Passing size as a Matrix or specifying a format will result in returning a Matrix.
    * @param size - the size of the matrix to be created
@@ -6505,6 +6505,29 @@ export interface MathJsChain<TValue> {
   /*************************************************************************
    * Matrix functions
    ************************************************************************/
+
+  /**
+   * Create a dense matrix from a vector as individual rows.
+   * Note there can only be one row because mathjs does not permit
+   * splitting a rest parameter between chain value and arguments.
+   */
+  matrixFromRows<T extends MathScalarType>(
+    this: MathJsChain<T[] | [T][]>
+  ): MathJsChain<T[][]>
+  matrixFromRows<T extends MathScalarType>(
+    this: MathJsChain<Matrix<T>>
+  ): MathJsChain<Matrix<T>>
+
+  /**
+   * Create a dense matrix from a vector as individual columns.
+   * Similar caveat about splitting a rest parameter.
+   */
+  matrixFromColumns<T extends MathScalarType>(
+    this: MathJsChain<T[] | [T][]>
+  ): MathJsChain<T[][]>
+  matrixFromColumns<T extends MathScalarType>(
+    this: MathJsChain<Matrix<T>>
+  ): MathJsChain<Matrix<T>>
 
   /**
    * Concatenate two or more matrices. dim: number is a zero-based

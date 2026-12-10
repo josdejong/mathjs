@@ -62,9 +62,17 @@ describe('matrixFrom...', function () {
     actual = math.matrixFromRows(matrix([[1, 2, 3]], 'sparse'), matrix([[4], [5], [6]], 'sparse'), matrix([[7, 8, 9]], 'sparse'))
     assert.deepStrictEqual(actual, matrix(expected))
 
-    // for a mixed type, returns an array
+    // for mixed types, returns a Matrix
     actual = math.matrixFromRows([1, 2, 3], [4, 5, 6], matrix([7, 8, 9]))
-    assert.deepStrictEqual(actual, expected)
+    assert.deepStrictEqual(actual, matrix(expected))
+
+    actual = math.matrixFromRows(matrix([1, 2, 3]), [4, 5, 6])
+    assert.deepStrictEqual(actual, matrix([[1, 2, 3], [4, 5, 6]]))
+
+    // chained usage disallowed because of splitting rest parameter
+    assert.throws(
+      () => math.chain([1, 2, 3]).matrixFromRows([4, 5, 6], [7, 8, 9]),
+      /cannot match rest parameter/)
   })
 
   it('...Columns', function () {
@@ -91,8 +99,15 @@ describe('matrixFrom...', function () {
     actual = math.matrixFromColumns(matrix([[1, 2, 3]], 'sparse'), matrix([[4], [5], [6]], 'sparse'), matrix([[7, 8, 9]], 'sparse'))
     assert.deepStrictEqual(actual, matrix(expected))
 
-    // for a mixed type, returns an array
+    // for mixed types, returns a Matrix
     actual = math.matrixFromColumns([1, 2, 3], [4, 5, 6], matrix([7, 8, 9]))
-    assert.deepStrictEqual(actual, expected)
+    assert.deepStrictEqual(actual, matrix(expected))
+
+    actual = math.matrixFromColumns(matrix([1, 2, 3]), [4, 5, 6])
+    assert.deepStrictEqual(actual, matrix([[1, 4], [2, 5], [3, 6]]))
+
+    // Can use just a single column in a chain:
+    actual = math.chain([1, 2, 3]).matrixFromColumns()
+    assert.deepStrictEqual(actual, math.chain([[1], [2], [3]]))
   })
 })
