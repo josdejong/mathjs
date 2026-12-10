@@ -71,10 +71,9 @@ export const createDerivative = /* #__PURE__ */ factory(name, dependencies, ({
    *
    * @param  {Node | string} expr           The expression to differentiate
    * @param  {SymbolNode | string} variable The variable over which to differentiate
-   * @param  {{simplify: boolean}} [options]
-   *                         There is one option available, `simplify`, which
-   *                         is true by default. When false, output will not
-   *                         be simplified.
+   * @param  {Object} [options]
+   *     There is one option property available, `simplify`, which specifies
+   *     whether or not to simplify the result. Defaults to `{simplify: true}`.
    * @return {ConstantNode | SymbolNode | ParenthesisNode | FunctionNode | OperatorNode}    The derivative of `expr`
    */
   function plainDerivative (expr, variable, options = { simplify: true }) {

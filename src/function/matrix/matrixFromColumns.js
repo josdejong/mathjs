@@ -11,8 +11,7 @@ export const createMatrixFromColumns = /* #__PURE__ */ factory(name, dependencie
    * Syntax:
    *
    *    math.matrixFromColumns(...arr)
-   *    math.matrixFromColumns(col1, col2)
-   *    math.matrixFromColumns(col1, col2, col3)
+   *    math.matrixFromColumns(col1, col2, ...)
    *
    * Examples:
    *
@@ -23,8 +22,14 @@ export const createMatrixFromColumns = /* #__PURE__ */ factory(name, dependencie
    *
    *    matrix, matrixFromRows, matrixFromFunction, zeros
    *
-   * @param {... Array | Matrix} cols Multiple columns
-   * @return { number[][] | Matrix } a Matrix if at least one argument is a Matrix, otherwise an array
+   * History:
+   *
+   *    v16   Conform to "mixed array/Matrix produces Matrix" convention
+   *    v9.4  Created
+   *
+   * @param {... Array | Matrix} cols  Multiple columns
+   * @return { number[][] | Matrix } a Matrix if at least one argument
+   *    is a Matrix, otherwise an array
    */
   return typed(name, {
     '...Array': function (arr) {

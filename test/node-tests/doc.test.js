@@ -249,7 +249,7 @@ const knownNoHistory = new Set([
   'not', 'nullish', 'column', 'count', 'cross',
   'ctranspose', 'det', 'diag', 'diff', 'dot', 'fft', 'filter',
   'flatten', 'forEach', 'getMatrixDataType', 'identity', 'ifft', 'inv', 'kron',
-  'matrixFromColumns', 'matrixFromFunction', 'matrixFromRows',
+  'matrixFromFunction',
   'ones', 'partitionSelect', 'pinv', 'range', 'reshape', 'resize', 'rotate',
   'rotationMatrix', 'row', 'size', 'sort', 'squeeze', 'subset', 'trace',
   'transpose', 'zeros', 'solveODE', 'bernoulli', 'combinations',

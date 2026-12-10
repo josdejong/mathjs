@@ -103,9 +103,14 @@ export const createParse = /* #__PURE__ */ factory(name, dependencies, ({
    *     v0.13  Switched to one-based indices
    *     v0.9   Created
    *
-   * @param {string | string[] | Matrix} expr          Expression to be parsed
-   * @param {{nodes: Object<string, Node>}} [options]  Available options:
-   *                                                   - `nodes` a set of custom nodes
+   * @param {string | string[] | Matrix} expr
+   *     Expression(s) to be parsed
+   * @param {Object} [options]  A plain object of option specifications.
+   *     Currently there is only one option available: `nodes`, giving a set
+   *     of custom nodes to parse, specified as a plain object in which
+   *     the properties are the function symbols to interpret as custom nodes
+   *     and the values are the corresponding Node constructors. The default
+   *     options argument is `{}`.
    * @return {Node | Node[]} node
    * @throws {Error}
    */

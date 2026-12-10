@@ -6508,6 +6508,8 @@ export interface MathJsChain<TValue> {
 
   /**
    * Create a dense matrix from a vector as individual rows.
+   * Note there can only be one row because mathjs does not permit
+   * splitting a rest parameter between chain value and arguments.
    */
   matrixFromRows<T extends MathScalarType>(
     this: MathJsChain<T[] | [T][]>
@@ -6518,6 +6520,7 @@ export interface MathJsChain<TValue> {
 
   /**
    * Create a dense matrix from a vector as individual columns.
+   * Similar caveat about splitting a rest parameter.
    */
   matrixFromColumns<T extends MathScalarType>(
     this: MathJsChain<T[] | [T][]>
