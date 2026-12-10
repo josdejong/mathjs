@@ -171,6 +171,7 @@ Basic usage examples
 
   // expressions
   math.evaluate('1.2 * (2 + 4.5)')
+  math.parse(math.matrix(['sin(x)', 'cos(x)']))
 
   // chained operations
   const a = math.chain(3).add(4).multiply(2).done()
@@ -3059,7 +3060,9 @@ Resolve examples
   expectTypeOf(
     math.resolve([math.parse('x + y'), 'x*x'], { x: 0 })
   ).toMatchTypeOf<MathNode[]>()
-  expectTypeOf(math.resolve(math.matrix(['x', 'y']))).toMatchTypeOf<Matrix>()
+  expectTypeOf(
+    math.resolve(math.matrix(['x', 'y']))
+  ).toMatchTypeOf<Matrix<MathNode>>()
 }
 
 /*
