@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "target": "ES6",
+    "paths": {
+      "mathjs": ["./types/index.d.ts"]
+    },
+    "moduleResolution": "nodenext",
+    "typeRoots": [],
+    "types": [],
+    "lib": [
+      "ES6",
+      "DOM",
+      "es2020.bigint"
+    ],
+    "module": "NodeNext",
+    "noImplicitAny": true,
+    "noImplicitThis": true,
+    "strictNullChecks": false,
+    "strictFunctionTypes": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "files": ["test/typescript-tests/testTypes.ts"]
+}

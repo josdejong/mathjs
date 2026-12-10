@@ -23,7 +23,7 @@ export type MathGeneric<T extends MathScalarType = MathNumericType> = T
 export type MathArray<T = MathGeneric> = T[] | Array<MathArray<T>>
 export type MathCollection<T = MathGeneric> = MathArray<T> | Matrix<T>
 export type MathType = MathScalarType | MathCollection
-export type MathExpression = string | string[] | MathCollection
+export type MathExpression = string
 
 // add type for Matrix Callback Function and Matrix Storage Format
 export type MatrixStorageFormat = 'dense' | 'sparse'
@@ -102,6 +102,7 @@ export interface ParseFunction {
    * @returns An array of nodes
    */
   (exprs: MathExpression[], options?: ParseOptions): MathNode[]
+  (exprs: Matrix<MathExpression>, options?: ParseOptions): Matrix<MathNode>
 
   /**
    * Checks whether the current character `c` is a valid alpha character:
@@ -566,7 +567,7 @@ export interface MathJsInstance extends MathJsFactory {
     format?: MatrixStorageFormat,
     dataType?: string
   ): Matrix<T>
-  matrix<T extends MathScalarType>(
+  matrix<T extends MathScalarType | string>(
     data: MathCollection<T>,
     format?: MatrixStorageFormat,
     dataType?: string
@@ -674,7 +675,7 @@ export interface MathJsInstance extends MathJsFactory {
    * @returns The created unit
    */
   unit(value: MathNumericType, unit?: string | Unit): Unit
-  unit(value: MathCollection): Unit[]
+  unit(value: MathCollection<string | MathScalarType>): Unit[]
 
   /*************************************************************************
    * Expression functions
@@ -692,6 +693,7 @@ export interface MathJsInstance extends MathJsFactory {
    * @returns An array of objects with the compiled expressions
    */
   compile(exprs: MathExpression[]): EvalFunction[]
+  compile(exprs: Matrix<MathExpression>): Matrix<EvalFunction>
 
   // TODO properly type this
   /**
@@ -701,7 +703,7 @@ export interface MathJsInstance extends MathJsFactory {
    * @returns The result of the expression
    */
   evaluate(
-    expr: MathExpression | Matrix,
+    expr: MathExpression,
     scope?: MathScope
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ): any
@@ -710,6 +712,11 @@ export interface MathJsInstance extends MathJsFactory {
     scope?: MathScope
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ): any[]
+  evaluate(
+    expr: Matrix<MathExpression>,
+    scope?: MathScope
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ): Matrix<any>
 
   /**
    * Retrieve help on a function or data type. Help files are retrieved
@@ -889,7 +896,7 @@ export interface MathJsInstance extends MathJsFactory {
     scope?: MathScope
   ): MathNode[]
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  resolve(node: Matrix, scope?: MathScope): Matrix
+  resolve(node: Matrix<MathNode | string>, scope?: MathScope): Matrix<MathNode>
 
   /**
    * Calculate the Sparse Matrix LU decomposition with full pivoting.
@@ -5534,7 +5541,7 @@ export interface MathJsChain<TValue> {
    * @param scope Scope to read/write variables
    */
   evaluate(
-    this: MathJsChain<MathExpression | Matrix>,
+    this: MathJsChain<MathExpression>,
     scope?: MathScope
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ): MathJsChain<any>
@@ -5543,6 +5550,11 @@ export interface MathJsChain<TValue> {
     scope?: MathScope
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ): MathJsChain<any[]>
+  evaluate(
+    this: MathJsChain<Matrix<MathExpression>>,
+    scope?: MathScope
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ): MathJsChain<Matrix<any>>
 
   /**
    * Retrieve help on a function or data type. Help files are retrieved
@@ -5558,6 +5570,11 @@ export interface MathJsChain<TValue> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     options?: any
   ): MathJsChain<MathNode[]>
+  parse(
+    this: MathJsChain<Matrix<MathExpression>>,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    options?: any
+  ): MathJsChain<Matrix<MathNode>>
 
   /**
    * Parse an expression. Returns a node tree, which can be evaluated by
