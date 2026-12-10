@@ -83,7 +83,7 @@ describe('asech', function () {
     approxDeepEqual(asech(complex('1+i')), complex(0.5306375309525178, -1.11851787964370594))
     approxDeepEqual(asech(complex('i')), complex(0.881373587019543, -1.570796326794897))
     approxDeepEqual(asech(complex('2')), complex(0, pi / 3))
-    assert.deepStrictEqual(asech(complex('1')), complex(-0, 0))
+    assert.deepStrictEqual(asech(complex('1')), complex(0, 0))
     approxDeepEqual(asech(complex('0.5')), complex(1.3169578969248, 0))
     assert.deepStrictEqual(asech(complex('0')), complex(Infinity, Infinity))
     approxDeepEqual(asech(complex('-0.5')), complex(1.3169578969248, pi))
