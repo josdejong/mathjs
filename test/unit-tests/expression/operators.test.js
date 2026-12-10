@@ -24,9 +24,9 @@ describe('operators', function () {
     assert.strictEqual(getPrecedence(n1, 'keep'), 0)
     assert.strictEqual(getPrecedence(n5, 'keep'), 1)
     assert.strictEqual(getPrecedence(n6, 'keep'), 2)
-    assert.strictEqual(getPrecedence(n2, 'keep'), 17) // nullish coalescing
+    assert.strictEqual(getPrecedence(n2, 'keep'), 16) // nullish coalescing
     assert.strictEqual(getPrecedence(n3, 'keep'), 3) // logical or
-    assert.strictEqual(getPrecedence(n4, 'keep'), 19)
+    assert.strictEqual(getPrecedence(n4, 'keep'), 18)
   })
 
   it('should return null if precedence is not defined for a node', function () {
