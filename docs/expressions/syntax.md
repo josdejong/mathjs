@@ -122,8 +122,7 @@ Operators                         | Description
 `%`                               | Unary percentage
 See section below                 | Implicit multiplication
 `*`, `/`, `.*`, `./`,`%`, `mod`   | Multiply, divide, modulus
-`+`, `-`                          | Add, subtract
-`to`, `in`                        | Unit conversion
+`+`, `-`, `to`, `in`              | Add, subtract, unit conversion
 `<<`, `>>`, `>>>`                 | Bitwise left shift, bitwise right arithmetic shift, bitwise right logical shift
 `==`, `!=`, `<`, `>`, `<=`, `>=`  | Relational
 `&`                               | Bitwise and (lazily evaluated)

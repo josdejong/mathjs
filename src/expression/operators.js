@@ -131,14 +131,12 @@ export const properties = [
       associativeWith: []
     }
   },
-  { // unit conversion
+  { // unit conversion and additive operators
     'OperatorNode:to': {
       op: 'to',
       associativity: 'left',
       associativeWith: []
-    }
-  },
-  { // addition, subtraction
+    },
     'OperatorNode:add': {
       op: '+',
       associativity: 'left',

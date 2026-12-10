@@ -86,7 +86,8 @@ export const createParse = /* #__PURE__ */ factory(name, dependencies, ({
    *     v16    Make range lower precedence than conditional to avoid
    *            parsing paradoxes, and make assignment higher precedence to
    *            the left than conditional, to allow assignments in the
-   *            result clauses of a conditional
+   *            result clauses of a conditional. Also make unit conversion
+   *            have the same precedence as additive operators.
    *     v15.1  Add optional chaining operator
    *     v14.8  Add nullish coalescing operator
    *     v12.4  Allow trailing commas in matrices
@@ -612,6 +613,8 @@ export const createParse = /* #__PURE__ */ factory(name, dependencies, ({
 
   /**
    * Start of the parse levels below, in order of precedence
+   * @param {string} expression
+   * @param {extraNodes} custom-node parsers
    * @return {Node} node
    * @private
    */
@@ -642,6 +645,9 @@ export const createParse = /* #__PURE__ */ factory(name, dependencies, ({
    * Parse a block with expressions. Expressions can be separated by a newline
    * character '\n', or by a semicolon ';'. In case of a semicolon, no output
    * of the preceding line is returned.
+   * Note that this function and all of the following parseXxx() functions
+   * modify the supplied state by side effect as they parse.
+   * @param {ParseState} state
    * @return {Node} node
    * @private
    */
@@ -945,7 +951,7 @@ export const createParse = /* #__PURE__ */ factory(name, dependencies, ({
   function parseShift (state) {
     let node, name, fn, params
 
-    node = parseConversion(state)
+    node = parseConversionAdditive(state)
 
     const operators = {
       '<<': 'leftShift',
@@ -958,7 +964,7 @@ export const createParse = /* #__PURE__ */ factory(name, dependencies, ({
       fn = operators[name]
 
       getTokenSkipNewline(state)
-      params = [node, parseConversion(state)]
+      params = [node, parseConversionAdditive(state)]
       node = new OperatorNode(name, fn, params)
     }
 
@@ -966,23 +972,27 @@ export const createParse = /* #__PURE__ */ factory(name, dependencies, ({
   }
 
   /**
-   * conversion operators 'to' and 'in'
+   * Conversion operators 'to' and 'in' and additive operators '+' and '-'.
+   * @param {ParseState} state
    * @return {Node} node
    * @private
    */
-  function parseConversion (state) {
-    let node, name, fn, params
+  function parseConversionAdditive (state) {
+    let node = parseMultiplyDivideModulus(state)
 
-    node = parseAddSubtract(state)
-
-    const operators = {
-      to: 'to',
-      in: 'to' // alias of 'to'
+    const additiveOperators = {
+      '+': 'add',
+      '-': 'subtract'
     }
 
+    const operators = Object.assign({
+      to: 'to',
+      in: 'to' // alias of 'to'
+    }, additiveOperators)
+
     while (hasOwnProperty(operators, state.token)) {
-      name = state.token
-      fn = operators[name]
+      const name = state.token
+      const fn = operators[name]
 
       getTokenSkipNewline(state)
 
@@ -990,41 +1000,13 @@ export const createParse = /* #__PURE__ */ factory(name, dependencies, ({
         // end of expression -> this is the unit 'in' ('inch')
         node = new OperatorNode('*', 'multiply', [node, new SymbolNode('in')], true)
       } else {
-        // operator 'a to b' or 'a in b'
-        params = [node, parseAddSubtract(state)]
+        const rightNode = parseMultiplyDivideModulus(state)
+        let params = [node, rightNode]
+        if (rightNode.isPercentage && hasOwnProperty(additiveOperators, name)) {
+          params = [node, new OperatorNode('*', 'multiply', [node, rightNode])]
+        }
         node = new OperatorNode(name, fn, params)
       }
-    }
-
-    return node
-  }
-
-  /**
-   * add or subtract
-   * @return {Node} node
-   * @private
-   */
-  function parseAddSubtract (state) {
-    let node, name, fn, params
-
-    node = parseMultiplyDivideModulus(state)
-
-    const operators = {
-      '+': 'add',
-      '-': 'subtract'
-    }
-    while (hasOwnProperty(operators, state.token)) {
-      name = state.token
-      fn = operators[name]
-
-      getTokenSkipNewline(state)
-      const rightNode = parseMultiplyDivideModulus(state)
-      if (rightNode.isPercentage) {
-        params = [node, new OperatorNode('*', 'multiply', [node, rightNode])]
-      } else {
-        params = [node, rightNode]
-      }
-      node = new OperatorNode(name, fn, params)
     }
 
     return node
