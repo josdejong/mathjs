@@ -3060,9 +3060,9 @@ Resolve examples
   expectTypeOf(
     math.resolve([math.parse('x + y'), 'x*x'], { x: 0 })
   ).toMatchTypeOf<MathNode[]>()
-  expectTypeOf(
-    math.resolve(math.matrix(['x', 'y']))
-  ).toMatchTypeOf<Matrix<MathNode>>()
+  expectTypeOf(math.resolve(math.matrix(['x', 'y']))).toMatchTypeOf<
+    Matrix<MathNode>
+  >()
 }
 
 /*
