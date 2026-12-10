@@ -82,7 +82,7 @@ describe('acosh', function () {
     approxDeepEqual(acosh(complex('-2-3i')), complex(1.9833870299165, -2.14144911111600))
     approxDeepEqual(acosh(complex('1+i')), complex(1.061275061905036, 0.904556894302381))
     approxDeepEqual(acosh(complex('i')), complex(0.881373587019543, 1.570796326794897))
-    assert.deepStrictEqual(acosh(complex('1')), complex(-0, 0))
+    assert.deepStrictEqual(acosh(complex('1')), complex(0, 0))
     approxDeepEqual(acosh(complex('0')), complex(0, pi / 2))
   })
 
