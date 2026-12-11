@@ -1,17 +1,31 @@
 import { factory } from '../../utils/factory.js'
-import { isInteger } from '../../utils/number.js'
-import { product } from '../../utils/product.js'
 
 const name = 'combinationsWithRep'
-const dependencies = ['typed']
+const dependencies = [
+  'typed',
+  'addScalar',
+  'combinations',
+  'isInteger',
+  'isPositive',
+  'isNegative'
+]
 
-export const createCombinationsWithRep = /* #__PURE__ */ factory(name, dependencies, ({ typed }) => {
+export const createCombinationsWithRep = /* #__PURE__ */ factory(name, dependencies, (
+  {
+    typed,
+    addScalar,
+    combinations,
+    isInteger,
+    isPositive,
+    isNegative
+  }
+) => {
   /**
    * Compute the number of ways of picking `k` unordered outcomes from `n`
    * possibilities, allowing individual outcomes to be repeated more than once.
    *
    * CombinationsWithRep only takes integer arguments.
-   * The following condition must be enforced: k <= n + k -1.
+   * The following condition must be enforced: n >= 1 and k >= 0.
    *
    * Syntax:
    *
@@ -20,6 +34,11 @@ export const createCombinationsWithRep = /* #__PURE__ */ factory(name, dependenc
    * Examples:
    *
    *    math.combinationsWithRep(7, 5) // returns 462
+   *
+   * History:
+   *
+   *    v15.3   Compute the result as combinations(n + k - 1, k) by delegating
+   *            to combinations, following the structure of composition
    *
    * See also:
    *
@@ -30,59 +49,17 @@ export const createCombinationsWithRep = /* #__PURE__ */ factory(name, dependenc
    * @return {number | BigNumber}     Number of possible combinations with replacement.
    */
   return typed(name, {
-    'number, number': function (n, k) {
-      if (!isInteger(n) || n < 0) {
+    // combinationsWithRep(n, k) == combinations(n + k - 1, k). The identity is
+    // expressed through the generic addScalar, so the only type-specific
+    // knowledge left is the list of supported types, shared with combinations.
+    // When combinations learns a new type, adding it to this signature is the
+    // single edit needed here.
+    'number | BigNumber, number | BigNumber': function (n, k) {
+      if (!isInteger(n) || !isPositive(n) || !isInteger(k) || isNegative(k)) {
         throw new TypeError('Positive integer value expected in function combinationsWithRep')
       }
-      if (!isInteger(k) || k < 0) {
-        throw new TypeError('Positive integer value expected in function combinationsWithRep')
-      }
-      if (n < 1) {
-        throw new TypeError('k must be less than or equal to n + k - 1')
-      }
 
-      if (k < n - 1) {
-        const prodrange = product(n, n + k - 1)
-        return prodrange / product(1, k)
-      }
-      const prodrange = product(k + 1, n + k - 1)
-      return prodrange / product(1, n - 1)
-    },
-
-    'BigNumber, BigNumber': function (n, k) {
-      const BigNumber = n.constructor
-      let result, i
-      const one = new BigNumber(1)
-      const nMinusOne = n.minus(one)
-
-      if (!isPositiveInteger(n) || !isPositiveInteger(k)) {
-        throw new TypeError('Positive integer value expected in function combinationsWithRep')
-      }
-      if (n.lt(one)) {
-        throw new TypeError('k must be less than or equal to n + k - 1 in function combinationsWithRep')
-      }
-
-      result = one
-      if (k.lt(nMinusOne)) {
-        for (i = one; i.lte(nMinusOne); i = i.plus(one)) {
-          result = result.times(k.plus(i)).dividedBy(i)
-        }
-      } else {
-        for (i = one; i.lte(k); i = i.plus(one)) {
-          result = result.times(nMinusOne.plus(i)).dividedBy(i)
-        }
-      }
-
-      return result
+      return combinations(addScalar(n, addScalar(k, -1)), k)
     }
   })
 })
-
-/**
- * Test whether BigNumber n is a positive integer
- * @param {BigNumber} n
- * @returns {boolean} isPositiveInteger
- */
-function isPositiveInteger (n) {
-  return n.isInteger() && n.gte(0)
-}
