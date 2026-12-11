@@ -1283,22 +1283,35 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
       return bestPrefix
     }
     const power = this.units[0].power
-    let bestDiff = Math.log(absValue / Math.pow(bestPrefix.value * absUnitValue, power)) / Math.LN10 - offset
-    if (bestDiff > -2.200001 && bestDiff < 1.800001) return bestPrefix // Allow the original prefix
-    bestDiff = Math.abs(bestDiff)
+    // The signed distance, in decades, between the value shown with a prefix
+    // and the target 10^offset. Math.log10 is exact for powers of ten, so a
+    // value on a prefix boundary (like 1000 m) gives an exact tie below.
+    const signedDiff = prefix =>
+      Math.log10(absValue / Math.pow(prefix.value * absUnitValue, power)) - offset
+    let bestSigned = signedDiff(bestPrefix)
+    if (bestSigned > -2.200001 && bestSigned < 1.800001) return bestPrefix // Allow the original prefix
+    let bestDiff = Math.abs(bestSigned)
     const prefixes = this.units[0].unit.prefixes
     for (const p in prefixes) {
       if (hasOwnProperty(prefixes, p)) {
         const prefix = prefixes[p]
         if (prefix.scientific) {
-          const diff = Math.abs(
-            Math.log(absValue / Math.pow(prefix.value * absUnitValue, power)) / Math.LN10 - offset)
-          if (diff < bestDiff ||
-            (diff === bestDiff && prefix.name.length < bestPrefix.name.length)) {
-            // choose the prefix with the smallest diff, or if equal, choose the one
-            // with the shortest name (can happen with SHORTLONG for example)
+          const signed = signedDiff(prefix)
+          const diff = Math.abs(signed)
+          // Choose the prefix with the smallest diff. On a tie between two
+          // prefixes on either side of the target, choose the one that shows
+          // the smaller number (negative signed diff): with offset 1.5 the
+          // shown value then always lies in [1, 1000), so 1000 m is 1 km.
+          // On a tie between prefixes of equal value (SHORTLONG for example),
+          // choose the one with the shortest name.
+          const better = diff < bestDiff || (diff === bestDiff && (
+            signed !== bestSigned
+              ? signed < bestSigned
+              : prefix.name.length < bestPrefix.name.length))
+          if (better) {
             bestPrefix = prefix
             bestDiff = diff
+            bestSigned = signed
           }
         }
       }
