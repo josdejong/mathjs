@@ -30,6 +30,12 @@ describe('Riemann Zeta', function () {
     assert.ok(isNaN(zeta(-Infinity)))
   })
 
+  it('should calculate zeta at and around a negative even integer', function () {
+    approxEqual(zeta(-7.5), 0.00326903957260022)
+    assert.strictEqual(zeta(-8), 0)
+    approxEqual(zeta(-9.0686), -0.00775027580602894)
+  })
+
   it('should calculate the Riemann Zeta Function of a BigNumber', function () {
     const bigEpsilon = 1e-5 // FIXME: should work with for example an epsilon of 1e-64
     const digits = Math.abs(Math.log10(bigEpsilon))
