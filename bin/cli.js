@@ -181,14 +181,16 @@ function completer (text) {
  * @param output  Output stream
  * @param mode    Output mode
  * @param parenthesis Parenthesis option
+ * @param {Function} [onClose] Continue after EOF, unless exit or quit was entered
  */
-function runStream (input, output, mode, parenthesis) {
+function runStream (input, output, mode, parenthesis, onClose) {
   const readline = require('readline')
   const rl = readline.createInterface({
     input: input || process.stdin,
     output: output || process.stdout,
     completer: completer
   })
+  let quitRequested = false
 
   if (rl.output.isTTY) {
     rl.setPrompt('> ')
@@ -207,6 +209,7 @@ function runStream (input, output, mode, parenthesis) {
       case 'quit':
       case 'exit':
         // exit application
+        quitRequested = true
         rl.close()
         break
       case 'clear':
@@ -289,9 +292,17 @@ function runStream (input, output, mode, parenthesis) {
   })
 
   rl.on('close', function () {
-    console.log()
-    process.exit(0)
+    if (onClose && !quitRequested) {
+      onClose()
+    } else {
+      finish()
+    }
   })
+}
+
+function finish () {
+  console.log()
+  process.exit(0)
 }
 
 /**
@@ -430,11 +441,16 @@ if (version) {
       const { evaluate } = getMath()
       console.log(evaluate(scripts.join(' ')).toString())
     } else {
-    // work through the queue of scripts
-      scripts.forEach(function (arg) {
-        // run a script file
-        runStream(fs.createReadStream(arg), process.stdout, mode, parenthesis)
-      })
+      // Work through the queue in argument order, keeping the shared scope.
+      let index = 0
+      const next = function () {
+        if (index === scripts.length) {
+          finish()
+        } else {
+          runStream(fs.createReadStream(scripts[index++]), process.stdout, mode, parenthesis, next)
+        }
+      }
+      next()
     }
   })
 }
