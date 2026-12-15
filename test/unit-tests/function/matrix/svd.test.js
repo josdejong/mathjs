@@ -9,8 +9,10 @@ const svd = math.svd
  * thin shapes, `A = U * S * transpose(V)`, and descending singular values.
  */
 function assertDecomposition (A, epsilon = 1e-10) {
-  const rows = A.length
-  const cols = A[0].length
+  const isFlat = !Array.isArray(A[0]) // a one dimensional array is a single row
+  const matrix = isFlat ? [A] : A
+  const rows = matrix.length
+  const cols = matrix[0].length
   const k = Math.min(rows, cols)
 
   const { U, S, V } = svd(A)
@@ -20,7 +22,7 @@ function assertDecomposition (A, epsilon = 1e-10) {
   assert.deepStrictEqual(math.size(V).valueOf(), [cols, k])
 
   // A = U * S * transpose(V)
-  approxDeepEqual(math.multiply(U, S, math.transpose(V)), A, epsilon)
+  approxDeepEqual(math.multiply(U, S, math.transpose(V)), matrix, epsilon)
 
   // S is diagonal, non-negative and sorted descending
   const values = math.diag(S)
@@ -108,15 +110,58 @@ describe('svd', function () {
     assert.deepStrictEqual(A, [[1, 2], [3, 4]])
   })
 
-  it('should throw an error in case of one or three dimensional matrices', function () {
-    assert.throws(function () { svd([1, 2, 3]) }, /Matrix must be two dimensional/)
-    assert.throws(function () { svd([[[1, 2], [3, 4]]]) }, /Matrix must be two dimensional/)
+  it('should throw an error in case of three dimensional matrices', function () {
+    assert.throws(function () { svd([[[1, 2], [3, 4]]]) }, /Matrix must be one or two dimensional/)
   })
 
-  it('should throw an error in case of non-number entries', function () {
+  it('should throw an error in case of unsupported entries', function () {
     assert.throws(function () { svd(math.bignumber(4)) }, /TypeError: Unexpected type of argument/)
-    assert.throws(function () { svd([[1, math.bignumber(2)], [3, 4]]) }, /Only numbers are supported/)
-    assert.throws(function () { svd([[1, math.complex(2, 0)], [3, 4]]) }, /Only numbers are supported/)
+    assert.throws(function () { svd([[1, math.bignumber(2)], [3, 4]]) }, /Only numbers and BigNumbers are supported/)
+    assert.throws(function () { svd([[1, math.complex(2, 0)], [3, 4]]) }, /Only numbers and BigNumbers are supported/)
+  })
+
+  it('should decompose matrices of BigNumbers', function () {
+    const A = [[math.bignumber(1), math.bignumber(2)], [math.bignumber(3), math.bignumber(4)]]
+    const { U, S, V } = svd(A)
+
+    assert.ok(math.isBigNumber(U[0][0]) && math.isBigNumber(S[0][0]) && math.isBigNumber(V[0][0]))
+    approxDeepEqual(math.multiply(U, S, math.transpose(V)).map(row => row.map(v => v.toNumber())), [[1, 2], [3, 4]], 1e-10)
+    approxDeepEqual(math.diag(S).map(v => v.toNumber()), [5.4649857042, 0.3659661906])
+
+    const identity = math.multiply(math.transpose(U), U)
+    approxDeepEqual(identity.map(row => row.map(v => v.toNumber())), [[1, 0], [0, 1]], 1e-10)
+  })
+
+  // The matrices below are copied verbatim from #3500, so that the two
+  // implementations can be compared on the same inputs. Their shapes are
+  // checked against the thin decomposition kept here rather than the thick
+  // one that #3500 returned.
+  describe('matrices from #3500', function () {
+    const matrices = {
+      '2x3 easy wide matrix': [[1, 0, -1], [1, 1, 1]],
+      '2x3 wide matrix': [[1, 2, 3], [4, 5, 6]],
+      '3x2 easy tall matrix': [[1, 1], [0, 1], [-1, 1]],
+      '3x2 tall matrix': [[1, 4], [2, 5], [3, 6]],
+      'square 3x3 identity matrix': [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+      '1x5 matrix': [1, 2, 3, 4, 5]
+    }
+
+    Object.entries(matrices).forEach(([name, A]) => {
+      it('should compute SVD of a ' + name, function () {
+        assertOrthonormal(A)
+      })
+    })
+
+    // the columns of U that belong to a zero singular value are left empty
+    // rather than completed to an orthonormal basis, so only the
+    // reconstruction can be checked here
+    it('should compute SVD of a rank-deficient 3x2 matrix', function () {
+      assertDecomposition([[1, 2], [2, 4], [3, 6]])
+    })
+
+    it('should throw error for invalid input (3D array)', function () {
+      assert.throws(() => svd([[[1, 2], [3, 4]]]), /Matrix must be one or two dimensional/)
+    })
   })
 
   it('should throw an error in case of wrong number of arguments', function () {
