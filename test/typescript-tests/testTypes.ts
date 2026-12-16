@@ -1679,6 +1679,35 @@ Matrices examples
     )
     assert.ok(math.deepEqual(math.pinv(4), 0.25))
   }
+
+  // Singular value decomposition
+  {
+    const arraySvd = math.svd([
+      [1, 2],
+      [3, 4]
+    ])
+    expectTypeOf(arraySvd.U).toMatchTypeOf<MathArray>()
+    expectTypeOf(arraySvd.S).toMatchTypeOf<MathArray>()
+    expectTypeOf(arraySvd.V).toMatchTypeOf<MathArray>()
+
+    const matrixSvd = math.svd(
+      math.matrix([
+        [1, 2],
+        [3, 4]
+      ])
+    )
+    expectTypeOf(matrixSvd.U).toMatchTypeOf<Matrix>()
+    expectTypeOf(matrixSvd.S).toMatchTypeOf<Matrix>()
+    expectTypeOf(matrixSvd.V).toMatchTypeOf<Matrix>()
+
+    const chained = math
+      .chain([
+        [1, 2],
+        [3, 4]
+      ])
+      .svd()
+    expectTypeOf(chained.done().U).toMatchTypeOf<MathArray>()
+  }
 }
 
 /*

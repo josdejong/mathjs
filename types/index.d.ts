@@ -2121,6 +2121,13 @@ export interface MathJsInstance extends MathJsFactory {
   sqrtm<T extends MathCollection>(A: T): T
 
   /**
+   * Compute the singular value decomposition of a matrix: A = U * S * transpose(V).
+   * @param A The two dimensional matrix A
+   * @returns The factors U, S and V of the decomposition
+   */
+  svd<T extends MathCollection>(A: T): { U: T; S: T; V: T }
+
+  /**
    * Squeeze a matrix, remove inner and outer singleton dimensions from a
    * matrix.
    * @param x Matrix to be squeezed
@@ -4083,6 +4090,7 @@ export const {
   sizeDependencies,
   sortDependencies,
   sqrtmDependencies,
+  svdDependencies,
   squeezeDependencies,
   subsetDependencies,
   traceDependencies,
@@ -6640,6 +6648,13 @@ export interface MathJsChain<TValue> {
   sqrtm<T extends MathCollection>(A: MathJsChain<T>): MathJsChain<T>
 
   /**
+   * Compute the singular value decomposition of a matrix: A = U * S * transpose(V).
+   */
+  svd<T extends MathCollection>(
+    this: MathJsChain<T>
+  ): MathJsChain<{ U: T; S: T; V: T }>
+
+  /**
    * Squeeze a matrix, remove inner and outer singleton dimensions from a
    * matrix.
    */
@@ -7997,6 +8012,7 @@ export const {
   size,
   sort,
   sqrtm,
+  svd,
   squeeze,
   subset,
   trace,
