@@ -1,4 +1,4 @@
-import { isMatrix } from '../../utils/is.js'
+import { isMatrix, isBigNumber } from '../../utils/is.js'
 import { arraySize } from '../../utils/array.js'
 import { format } from '../../utils/string.js'
 import { factory } from '../../utils/factory.js'
@@ -6,14 +6,23 @@ import { factory } from '../../utils/factory.js'
 const name = 'svd'
 const dependencies = [
   'typed', 'matrix', 'diag', 'config', 'getMatrixDataType',
-  'add', 'subtract', 'multiply', 'divide', 'sqrt', 'abs', 'smaller', 'smallerEq'
+  'add', 'subtract', 'multiply', 'divide', 'sqrt', 'abs', 'equal'
 ]
 
 export const createSvd = /* #__PURE__ */ factory(name, dependencies, ({
   typed, matrix, diag, config, getMatrixDataType,
-  add, subtract, multiply, divide, sqrt, abs, smaller, smallerEq
+  add, subtract, multiply, divide, sqrt, abs, equal
 }) => {
   const MAX_SWEEPS = 100
+
+  // The relational functions of mathjs compare with a tolerance taken from the
+  // configuration and cannot compare values below about 2.22e-16, which a scaled
+  // matrix reaches easily, so ordering and zero tests need an exact comparison.
+  // `equal` is only usable on a dimensionless ratio, where an absolute tolerance
+  // is exactly what the test asks for.
+  const lt = (x, y) => (isBigNumber(x) ? x.lt(y) : x < y)
+  const lte = (x, y) => (isBigNumber(x) ? x.lte(y) : x <= y)
+  const isExactlyZero = (x) => (isBigNumber(x) ? x.isZero() : x === 0)
 
   /**
    * Compute the singular value decomposition of a matrix:
@@ -116,14 +125,19 @@ export const createSvd = /* #__PURE__ */ factory(name, dependencies, ({
             beta = add(beta, multiply(W[i][q], W[i][q]))
             gamma = add(gamma, multiply(W[i][p], W[i][q]))
           }
-          // gamma relative to the norms of both columns; a zero column has gamma === 0
-          if (smallerEq(abs(gamma), multiply(config.absTol, sqrt(multiply(alpha, beta))))) continue // already orthogonal
+          // the product of the norms of both columns
+          const norm = sqrt(multiply(alpha, beta))
+          // a zero column has gamma === 0, and the ratio below would divide by zero
+          if (isExactlyZero(norm)) continue
+          // gamma relative to the norms of both columns: the ratio is dimensionless,
+          // so the configured tolerance applies and the test is invariant under scaling
+          if (equal(divide(abs(gamma), norm), zero)) continue // already orthogonal
           rotated = true
 
           // tan(2 * theta) = 2 * gamma / (alpha - beta), solved for the smaller angle
           const zeta = divide(subtract(beta, alpha), multiply(2, gamma))
           // a sign of zero would leave t at 0 and skip the rotation when alpha === beta
-          const sign = smaller(zeta, zero) ? -1 : 1
+          const sign = lt(zeta, zero) ? -1 : 1
           const t = divide(sign, add(abs(zeta), sqrt(add(one, multiply(zeta, zeta)))))
           const c = divide(one, sqrt(add(one, multiply(t, t))))
           const s = multiply(c, t)
@@ -150,10 +164,10 @@ export const createSvd = /* #__PURE__ */ factory(name, dependencies, ({
 
     // Sort the singular values in descending order, and move the columns of W and V along
     const norms = W[0].map((_, j) => sqrt(W.reduce((acc, row) => add(acc, multiply(row[j], row[j])), zero)))
-    const order = norms.map((_, j) => j).sort((a, b) => (smaller(norms[b], norms[a]) ? -1 : smaller(norms[a], norms[b]) ? 1 : 0))
+    const order = norms.map((_, j) => j).sort((a, b) => (lt(norms[b], norms[a]) ? -1 : lt(norms[a], norms[b]) ? 1 : 0))
     const values = order.map(j => norms[j])
     const noise = multiply(values[0], config.absTol) // singular values below this are noise
-    const U = W.map(row => order.map((j, k) => (smallerEq(values[k], noise) ? zero : divide(row[j], values[k]))))
+    const U = W.map(row => order.map((j, k) => (lte(values[k], noise) ? zero : divide(row[j], values[k]))))
     const Vsorted = Array.from({ length: n }, (_, i) => order.map(j => V[i][j]))
 
     return { U, S: diag(values), V: Vsorted }

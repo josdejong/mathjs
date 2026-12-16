@@ -94,6 +94,22 @@ describe('svd', function () {
     assertDecomposition(hilbert(25, 12), 1e-12)
   })
 
+  it('should be invariant under scaling', function () {
+    // the convergence threshold is relative, so scaling the input may only
+    // scale the singular values; a threshold compared against an absolute
+    // tolerance would treat a small matrix as already orthogonal.
+    // The factors are powers of two, which scale exactly, so the only
+    // difference left is the one the implementation introduces.
+    const A = hilbert(8, 7)
+    const { values } = assertDecomposition(A)
+
+    for (const scale of [2 ** -64, 2 ** 64]) {
+      const scaled = A.map(row => row.map(v => v * scale))
+      const { values: scaledValues } = assertDecomposition(scaled)
+      approxDeepEqual(scaledValues.map(v => v / scale), values, 1e-10)
+    }
+  })
+
   it('should return Matrix instances for Matrix input', function () {
     const { U, S, V } = svd(math.matrix([[1, 2], [3, 4]]))
     assert.ok(math.isMatrix(U) && math.isMatrix(S) && math.isMatrix(V))
