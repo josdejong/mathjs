@@ -26,6 +26,29 @@ describe('correlation', function () {
     assert.strictEqual(corr([1e9, 1e9 + 1, 1e9 + 2], [2, 4, 6]), 1)
   })
 
+  it('should be invariant to translation for two large points', function () {
+    // both values are safe integers, but their midpoint rounds down onto the
+    // first observation, which leaves deviations of [0, 1] against [-0.5, 0.5]
+    // and returns 0.7071067811865475 instead of 1
+    assert.strictEqual(corr([4503599627370496, 4503599627370497], [0, 1]), 1)
+    assert.strictEqual(corr([4503599627370496, 4503599627370497], [1, 0]), -1)
+  })
+
+  it('should stay exact when three safe integers sum to an unsafe integer', function () {
+    // 2^52, 2^52 + 1 and 2^52 + 2 add up past 2^53
+    const large = [4503599627370496, 4503599627370497, 4503599627370498]
+    assert.strictEqual(corr(large, [0, 1, 2]), 1)
+    assert.strictEqual(corr(large, [2, 1, 0]), -1)
+  })
+
+  it('should keep the sign when the shift moves a value past 2^53', function () {
+    // shifting by the first value turns -(2^53 - 1) into about -2^54, which is
+    // no longer an exact integer, and the result still has to be right
+    assert.strictEqual(corr([9007199254740991, -9007199254740991], [1, -1]), 1)
+    assert.strictEqual(corr([9007199254740991, -9007199254740991], [-1, 1]), -1)
+    assert.strictEqual(corr([9007199254740991, -9007199254740991, 0], [1, -1, 0]), 1)
+  })
+
   it('should return NaN when one of the series has no variance', function () {
     assert.ok(Number.isNaN(corr([5, 5, 5], [1, 2, 3])))
   })
