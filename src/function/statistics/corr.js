@@ -1,9 +1,9 @@
 import { factory } from '../../utils/factory.js'
 
 const name = 'corr'
-const dependencies = ['typed', 'matrix', 'mean', 'sqrt', 'sum', 'add', 'subtract', 'multiply', 'pow', 'divide']
+const dependencies = ['typed', 'matrix', 'mean', 'sqrt', 'sum', 'subtract', 'multiply', 'divide']
 
-export const createCorr = /* #__PURE__ */ factory(name, dependencies, ({ typed, matrix, sqrt, sum, add, subtract, multiply, pow, divide }) => {
+export const createCorr = /* #__PURE__ */ factory(name, dependencies, ({ typed, matrix, mean, sqrt, sum, subtract, multiply, divide }) => {
   /**
    * Compute the correlation coefficient of a two list with values, For matrices, the matrix correlation coefficient is calculated.
    *
@@ -62,14 +62,21 @@ export const createCorr = /* #__PURE__ */ factory(name, dependencies, ({ typed, 
     }
   }
   function correlation (A, B) {
-    const n = A.length
-    const sumX = sum(A)
-    const sumY = sum(B)
-    const sumXY = A.reduce((acc, x, index) => add(acc, multiply(x, B[index])), 0)
-    const sumXSquare = sum(A.map(x => pow(x, 2)))
-    const sumYSquare = sum(B.map(y => pow(y, 2)))
-    const numerator = subtract(multiply(n, sumXY), multiply(sumX, sumY))
-    const denominator = sqrt(multiply(subtract(multiply(n, sumXSquare), pow(sumX, 2)), subtract(multiply(n, sumYSquare), pow(sumY, 2))))
-    return divide(numerator, denominator)
+    // Two-pass (centred) computation. Shifting each series by its first value
+    // keeps the numbers small even when the values themselves are large, such
+    // as Unix timestamps, and the correlation is unchanged by the shift.
+    // Centring on the mean alone is not enough: the mean of two large values
+    // can round onto the first of them, which leaves the deviations wrong and
+    // the result at 0.707 instead of 1.
+    const shiftedA = A.map(x => subtract(x, A[0]))
+    const shiftedB = B.map(y => subtract(y, B[0]))
+    const meanA = mean(shiftedA)
+    const meanB = mean(shiftedB)
+    const deviationA = shiftedA.map(x => subtract(x, meanA))
+    const deviationB = shiftedB.map(y => subtract(y, meanB))
+    const covariance = sum(deviationA.map((dx, index) => multiply(dx, deviationB[index])))
+    const varianceA = sum(deviationA.map(dx => multiply(dx, dx)))
+    const varianceB = sum(deviationB.map(dy => multiply(dy, dy)))
+    return divide(covariance, sqrt(multiply(varianceA, varianceB)))
   }
 })
