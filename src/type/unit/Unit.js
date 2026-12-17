@@ -1129,6 +1129,7 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
     }
 
     const startPrefixes = this.units[0].unit.prefixes
+    const startPrefix = this.units[0].prefix
     if (unitList && unitList.length > 0) {
       const unitObjects = unitList.map(u => {
         let unit = null
@@ -1160,6 +1161,7 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
 
     const result = formatBest(this, options).simp
     this.units[0].unit.prefixes = startPrefixes
+    this.units[0].prefix = startPrefix
     result.fixPrefix = true
     return result
   }
