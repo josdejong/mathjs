@@ -175,6 +175,18 @@ describe('dotDivide', function () {
       assert.deepStrictEqual(dotDivide(a, b), math.sparse([[1 / 5, 2 / 6], [3 / 7, 4 / 8]]))
     })
 
+    it('should return NaN for 0/0 and 0/NaN in (sparse matrix ./ dense matrix) and preserve sparse type', function () {
+      const a = math.sparse([[0, 0, 0, 2]])
+      const b = [[0, NaN, -1, 4]]
+      const resArray = dotDivide(a, b)
+      const resDense = dotDivide(a, math.matrix(b))
+
+      assert.strictEqual(!!(resArray._values && resArray._index && resArray._ptr), true)
+      assert.strictEqual(!!(resDense._values && resDense._index && resDense._ptr), true)
+      assert.deepStrictEqual(resArray, math.sparse([[NaN, NaN, 0, 0.5]]))
+      assert.deepStrictEqual(resDense, math.sparse([[NaN, NaN, 0, 0.5]]))
+    })
+
     it('should perform (sparse matrix ./ sparse matrix) element-wise matrix division', function () {
       const a = math.sparse([[1, 2], [0, 4]])
       const b = math.sparse([[5, 0], [7, 8]])
