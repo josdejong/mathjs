@@ -5143,6 +5143,12 @@ export interface FormatOptions {
    * size and the size suffix is appended to the output.
    */
   wordSize?: number | BigNumber
+
+  /**
+   * Only used for units: the automatically chosen prefix of a unit aims for
+   * a number of about 10^offset. Default value is 1.2.
+   */
+  offset?: number
 }
 
 export interface Help {

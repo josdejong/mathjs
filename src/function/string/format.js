@@ -71,6 +71,12 @@ export const createFormat = /* #__PURE__ */ factory(name, dependencies, ({ typed
    *    - `truncate: number`. Specifies the maximum allowed length of the
    *      returned string. If it had been longer, the excess characters
    *      are deleted and replaced with `'...'`.
+   *    - `offset: number`. Only used for units. Shifts the size of the number
+   *      that the automatically chosen prefix of a unit aims for, to about
+   *      `10^offset`. Default value is `1.2`. For example
+   *      `format(unit('0.0004 km'))` returns `'400 mm'`, while
+   *      `format(unit('0.0004 km'), {offset: 0})` returns `'0.4 m'`.
+   *      See `Unit.format` in the reference of the Unit class for details.
    * - `callback: function`
    *   A custom formatting function, invoked for all numeric elements in `value`,
    *   for example all elements of a matrix, or the real and imaginary
@@ -105,6 +111,7 @@ export const createFormat = /* #__PURE__ */ factory(name, dependencies, ({ typed
    *    math.format(52.8, {notation: 'exponential'})            // returns '5.28e+1'
    *    math.format(12400, {notation: 'engineering'})           // returns '12.4e+3'
    *    math.format(2000, {lowerExp: -2, upperExp: 2})          // returns '2e+3'
+   *    math.format(math.unit('0.0004 km'), {offset: 0})        // returns '0.4 m'
    *
    *    function formatCurrency(value) {
    *      // Produces currency notation with two digits: ...

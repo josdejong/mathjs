@@ -255,10 +255,27 @@ Get a string representation of the unit. The function
 will determine the best fitting prefix for the unit. See the [Format](../reference/functions/format.md)
 page for available options.
 
+In short, the current prefix is kept as long as the number in front of it is
+not too small or too large. Otherwise the prefix is changed to the one that
+brings the number closest to about 15, measured on a logarithmic scale (so
+`400` counts as closer than `0.4`, but `0.6` as closer than `600`). The
+option `offset` (default `1.2`) moves this target to 10<sup>offset</sup>. The
+exact rules are described for
+[unit.format](../reference/classes/unit.md#Unit+format) in the reference of
+the Unit class.
+
+```js
+math.unit('600 mm').format()                  // String "600 mm"
+math.unit('600000 um').format()               // String "0.6 m"
+math.unit('0.0004 km').format()               // String "400 mm"
+math.unit('0.0004 km').format({ offset: 0 })  // String "0.4 m"
+```
+
 ### unit.toBest(unitList, options)
 Converts a unit to the most appropriate display unit by choosing 
 from the list of passed units (unitList) or doing it automatically if no list is passed.
-It also accepts options. At the moment, the only available one is offset which is used for a better prefix calculation
+It also accepts options. At the moment, the only available one is offset which is used for a better prefix calculation.
+Without a `unitList`, the prefix is chosen in the same way as for `unit.format` above.
 
 ### unit.fromJSON(json)
 Revive a unit from a JSON object. Accepts

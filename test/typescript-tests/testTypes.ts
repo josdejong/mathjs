@@ -1924,6 +1924,13 @@ Units examples
   math.unit('1000 m').toBest(['km'])
   math.unit('1000 m').toBest(['m', 'cm'], { offset: 1.5 })
 
+  // the offset option moves the number that the chosen prefix aims for
+  assert.strictEqual(math.unit('0.0004 km').format({ offset: 0 }), '0.4 m')
+  assert.strictEqual(
+    math.format(math.unit('0.0004 km'), { offset: 0 }),
+    '0.4 m'
+  )
+
   // the expression parser supports units too
   math.evaluate('2 inch to cm')
 
