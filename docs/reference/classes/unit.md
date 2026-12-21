@@ -198,29 +198,58 @@ Get a string representation of the units of this Unit, without the value.
 <a name="Unit+format"></a>
 ### unit.format([options]) ⇒ <code>string</code>
 Get a string representation of the Unit, with optional formatting options.
+The value is formatted with [math.format](../functions/format.md).
+
+`format()` chooses a prefix for the unit when the unit is a single unit with
+an integer power (like `km`, `m^2` or `s^-1`, but not `m/s` or `m^0.5`), its
+prefix is not fixed, and its value is not zero. Units returned by `unit.to()`,
+`math.to()` and `unit.toBest()` have a fixed prefix.
+
+The choice compares, on a logarithmic scale, the number shown with a prefix to
+the target 10<sup>offset</sup>. The option `offset` defaults to `1.2`, which
+makes the target about 15.8. The score of a prefix is
+`log10(|number shown with that prefix|) - offset`.
+
+1. If the score of the current prefix is between `-2.2` and `1.8`, the current
+   prefix is kept. With the default offset, this keeps the prefix for numbers
+   from `0.1` to `1000`, both included.
+2. Otherwise, the prefix with the score closest to zero is chosen, from the
+   current prefix and the prefixes of the unit that are marked as scientific.
+   For the decimal prefixes those are the powers of 1000, such as `m`, `k` and
+   `M`. The prefixes `d`, `c`, `da` and `h` are never chosen here. When two
+   prefixes have the same score, the one with the shorter name is chosen.
+
+For a unit with power 1, the scientific prefixes are a factor 1000 apart, so a
+number chosen in step 2 lies within a factor of about 31.6 (10<sup>1.5</sup>)
+of the target: between about `0.5` and `500` with the default offset. That is
+why numbers in the tenths can win over numbers in the hundreds, as in `0.6 m`
+rather than `600 mm` below. A larger `offset` gives larger numbers, a smaller
+`offset` gives smaller numbers.
+
+```js
+math.unit('600 mm').format()                  // String "600 mm"
+math.unit('1000 m').format()                  // String "1000 m"
+math.unit('1001 m').format()                  // String "1.001 km"
+math.unit('600000 um').format()               // String "0.6 m"
+math.unit('0.0004 km').format()               // String "400 mm"
+math.unit('0.0004 km').format({ offset: 0 })  // String "0.4 m"
+```
 
 **Kind**: instance method of <code>Unit</code>  
 
 | Param | Type | Description |
 | --- | --- | --- |
-| [options] | <code>Object</code> &#124; <code>number</code> &#124; <code>function</code> | Formatting options. See                                                lib/utils/number:format for a                                                description of the available                                                options. |
+| [options] | <code>Object</code> &#124; <code>number</code> &#124; <code>function</code> | Formatting options, see [math.format](../functions/format.md). |
 
 <a name="Unit+toBest"></a>
 ### unit.toBest(unitList, options) ⇒ <code>Unit</code>
 Converts a unit to the most appropriate display unit with optional unitList and options.
 
-When `unitList` is omitted, this method picks a prefix using a heuristic:
-
-- It only applies to single units with integer powers and when `fixPrefix` is `false`.
-- It first biases toward the current prefix. If the current prefix is in a
-  "good enough" range, it is kept.
-- Otherwise, it evaluates candidate prefixes by minimizing
-  `abs(log10(abs(value) / (prefixValue * unitValue)^power) - offset)`.
-- The default `offset` is `1.2`, so values around $10^{1.2} \approx 15.8$ are
-  preferred over values around `1`.
-- This can produce outcomes like preferring `0.6 m` over `600 mm`, and in general
-  can favor values in tenths over values in the hundreds.
-- In a tie, the shorter prefix name is chosen.
+Without a `unitList`, the prefix is chosen as described for
+[unit.format](#Unit+format), and the returned unit has this prefix fixed.
+With a `unitList`, the prefix of the first listed unit takes the place of the
+current prefix, and the choice in step 2 is limited to the prefixes of the
+listed units.
 
 **Kind**: instance method of <code>Unit</code>
 **Returns**: <code>Unit</code>  

@@ -521,6 +521,20 @@ describe('Unit', function () {
       assert.strictEqual(new Unit(1001, 'm').toString(), '1.001 km')
     })
 
+    it('should use the offset option to choose the best prefix', function () {
+      assert.strictEqual(new Unit(0.0004, 'km').format(), '400 mm')
+      assert.strictEqual(new Unit(0.0004, 'km').format({ offset: 0 }), '0.4 m')
+      assert.strictEqual(new Unit(600000, 'um').format(), '0.6 m')
+      assert.strictEqual(new Unit(600000, 'um').format({ offset: 2 }), '600 mm')
+      assert.strictEqual(math.format(new Unit(0.0004, 'km'), { offset: 0 }), '0.4 m')
+    })
+
+    it('should only switch to scientific prefixes', function () {
+      assert.strictEqual(new Unit(5000, 'cm').toString(), '50 m')
+      assert.strictEqual(new Unit(0.0005, 'hm').toString(), '50 mm')
+      assert.strictEqual(new Unit(5, 'cm').toString(), '5 cm')
+    })
+
     it('should render best prefix for a single unit raised to integral power', function () {
       assert.strictEqual(new Unit(3.2e7, 'm^2').toString(), '32 km^2')
       assert.strictEqual(new Unit(3.2e-7, 'm^2').toString(), '0.32 mm^2')
