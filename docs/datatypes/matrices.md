@@ -12,10 +12,13 @@ dense and sparse matrices.
 Math.js supports two types of matrices:
 
 - `Array`, a regular JavaScript array. A multidimensional array can be created
-  by nesting arrays.
+  by nesting arrays. The following terminology will be used to define different kinds of nested arrays.
+  - **Rectangular array**: All elements of an array are arrays of the same size. Like `[[1, 2], [3, 4]]`
+  - **Jagged arrays**: All elements of an array are arrays but not of the same size. Like `[[1, 2], [3, 4, 5]]`
+  - **Heterogeneous arrays**: If not all the elements inside an array are arrays. Like `[[1, 2], 3]`.
 - `Matrix`, a matrix implementation by math.js. A `Matrix` is an object wrapped
   around a regular JavaScript `Array`, providing utility functions for easy
-  matrix manipulation such as `subset`, `size`, `resize`, `clone`, and more.
+  matrix manipulation such as `subset`, `size`, `resize`, `clone`, and more. Nested arrays must be rectangular to be converted to a `Matrix`.
 
 In most cases, the type of matrix output from functions is determined by the
 function input: An `Array` as input will return an `Array`, a `Matrix` as input
@@ -66,9 +69,9 @@ by nesting Arrays in each other.
 
 ```js
 // create arrays
-[]                                      // Array, size [0]
-[0, 1, 2]                               // Array, size [3]
-[[0, 1], [2, 3], [4, 5]]                // Array, size [3, 2]
+const empty = []                        // Array, size [0]
+const vector = [0, 1, 2]                // Array, size [3]
+const nested = [[0, 1], [2, 3], [4, 5]] // Array, size [3, 2]
 ```
 
 Matrices can contain different types of values: numbers, complex numbers,
@@ -88,8 +91,7 @@ content: `ones`, `zeros`, `identity`.
 // zeros creates a matrix filled with zeros
 math.zeros(3)           // Matrix, size [3],    [0, 0, 0]
 math.zeros(3, 2)        // Matrix, size [3, 2], [[0, 0], [0, 0], [0, 0]]
-math.zeros(2, 2, 2)     // Matrix, size [2, 2, 2],
-                        //   [[[0, 0], [0, 0]], [[0, 0], [0, 0]]]
+math.zeros(2, 2, 2)     // Matrix, size [2, 2, 2], [[[0, 0], [0, 0]], [[0, 0], [0, 0]]]
 
 // ones creates a matrix filled with ones
 math.ones(3)                        // Matrix, size [3],    [1, 1, 1]
@@ -110,9 +112,12 @@ determined by the option `matrix` as discussed in section
 
 ```js
 // Array as input gives Array as output
-math.ones([2, 3])               // Array,  size [3, 2], [[1, 1, 1], [1, 1, 1]]
-math.ones(math.matrix([2, 3]))  // Matrix, size [3, 2], [[1, 1, 1], [1, 1, 1]]
+math.ones([2, 3])               // Array,  size [2, 3], [[1, 1, 1], [1, 1, 1]]
+math.ones(math.matrix([2, 3]))  // Matrix, size [2, 3], [[1, 1, 1], [1, 1, 1]]
 ```
+
+(Note the contrast with the function `size` described below, which always
+returns an Array, even when its argument is a Matrix.)
 
 Ranges can be created using the function `range`. The function `range` is
 called with parameters start and end, and optionally a parameter step.
@@ -155,11 +160,11 @@ math.det(d)                               // 23
 Functions that require two or more matrix like arguments that operate elementwise automatically operate as if the arguments were the same size.
 
 ```js
-A = math.matrix([1, 2])       // Matrix, [1, 2]
-math.add(A, 3)                // Matrix, [4, 5]
+const A = math.matrix([1, 2])     // Matrix, [1, 2]
+math.add(A, 3)                    // Matrix, [4, 5]
 
-B = math.matrix([[3], [4]])   // Matrix, [[3], [4]]
-math.add(A, B)                // Matrix, [[4, 5], [5, 6]]
+const B = math.matrix([[3], [4]]) // Matrix, [[3], [4]]
+math.add(A, B)                    // Matrix, [[4, 5], [5, 6]]
 ```
 Any index that is in one of the arguments, can be found as if it existed on the others when the size on that dimension is one or not existing. This is valid in N dimensions.
 
@@ -167,10 +172,10 @@ It's not possible to broadcast in cases where the size in that dimension is high
 
 ```js
 math.add([1, 2], [3, 4, 5])
-// Error: shape missmatch: missmatch is found in arg with shape (2) not possible to broadcast dimension 0 with size 2 to size 3
+// Error: shape mismatch: mismatch is found in arg with shape (2) not possible to broadcast dimension 0 with size 2 to size 3
 
 math.add([[1], [2], [3]], [[4], [5]])
-// Error: shape missmatch: missmatch is found in arg with shape (2,1) not possible to broadcast dimension 0 with size 2 to size 3
+// Error: shape mismatch: mismatch is found in arg with shape (2,1) not possible to broadcast dimension 1 with size 2 to size 3
 ```
 
 ## Size and Dimensions
@@ -209,10 +214,10 @@ const c = [[[0, 1, 2], [3, 4, 5]], [[6, 7, 8], [9, 10, 11]]]
 math.size(c)                                  // Array, [2, 2, 3]
 ```
 
-Note that the dimensions themselves do not have a meaning attached. 
-When creating and printing a two-dimensional matrix, the first dimension is 
-normally rendered as the _column_, and the second dimension is rendered as 
-the _row_. For example:
+Note that the dimensions themselves do not have a meaning attached.
+When creating and printing a two-dimensional matrix, the first dimension is
+normally rendered as the _row_, and the second dimension is rendered as
+the _column_. For example:
 
 ```js
 console.table(math.zeros([2, 4]))
@@ -220,10 +225,31 @@ console.table(math.zeros([2, 4]))
 // 0 0 0 0
 ```
 
-If you have a matrix where the first dimension means `x` and the second 
-means `y`, this will look confusing since `x` is printed as _column_ 
+If you have a matrix where the first dimension means `x` and the second
+means `y`, this will look confusing since `x` is printed as _column_
 (vertically) and `y` as _row_ (horizontally).
 
+## Non-rectangular arrays
+
+By nesting arrays it is possible to have arrays that are not rectangular, for example.
+```js
+[[1, 2], [3, 4]]    // rectangular of size [2, 2]
+[[1, 2], [3, 4, 5]] // jagged
+[[1, 2], 3]         // heterogeneous
+```
+
+Jagged and heterogeneous arrays can't be converted to a matrix, but many operations are available for them.
+```js
+const A = [[1, 2], 3]
+math.add(A, 1)
+math.map(A, a => a+1)
+math.forEach(A, a => console.log(a))
+```
+Some matrix functions expect a rectangular array and might provide unexpected results with non rectangular arrays, for example.
+```js
+math.size([[1, 2], [3]]) // [2, 2]
+```
+The process of validation for rectangularity is expensive and is mandatory to create a `Matrix`, thus there might be a performance benefit of not converting an `Array` to a `Matrix`.
 
 ## Resizing
 
@@ -236,8 +262,7 @@ the entries haven't been explicitly set.
 ```js
 const a = math.matrix() // Matrix, size [0],       []
 a.resize([2, 3])        // Matrix, size [2, 3],    [[0, 0, 0], [0, 0, 0]]
-a.resize([2, 2, 2])     // Matrix, size [2, 2, 2],
-                        //   [[[0, 0], [0, 0]], [[0, 0], [0, 0]]]
+a.resize([2, 2, 2])     // Matrix, size [2, 2, 2], [[[0, 0], [0, 0]], [[0, 0], [0, 0]]]
 
 const b = math.matrix()
 b.resize([3], 7)        // Matrix, size [3],    [7, 7, 7]
@@ -259,7 +284,7 @@ math.squeeze([[3]])         // 3
 // when getting/setting a single value in a matrix using subset, 
 // it automatically squeeze/unsqueeze the value
 const b = math.matrix([[0, 1], [2, 3]])
-b.subset(math.index(1, 0))  // 2 and not [[2]]
+b.subset(math.index(1, 0))  // 2; note it's not [[2]]
 ```
 
 
@@ -290,10 +315,10 @@ const m = [
 ]
 
 // Scalar index eliminates the dimension:
-math.subset(m, math.index(1, 2))           // 22 (both dimensions indexed by scalars, result is a value)
-math.subset(m, math.index(1, [2]))         // [22] (row dimension eliminated, column dimension preserved as array)
-math.subset(m, math.index([1], 2))         // [22] (column dimension eliminated, row dimension preserved as array)
-math.subset(m, math.index([1], [2]))       // [[22]] (both dimensions preserved as arrays)
+math.subset(m, math.index(1, 2))           // 22; both dimensions indexed by scalars, result is a value
+math.subset(m, math.index(1, [2]))         // [22]; row dimension eliminated, column dimension preserved as array
+math.subset(m, math.index([1], 2))         // [22]; column dimension eliminated, row dimension preserved as array
+math.subset(m, math.index([1], [2]))       // [[22]]; both dimensions preserved as arrays
 
 math.config({legacySubset: true}) // switch to legacy behavior
 math.subset(m, math.index(1, 2))           // 22
@@ -321,7 +346,7 @@ math.subset(a, math.index([2, 3]))            // Array, [2, 3]
 math.subset(a, math.index(math.range(0,4)))   // Array, [0, 1, 2, 3]
 math.subset(b, math.index(1, 0))              // 2
 math.subset(b, math.index(1, [0, 1]))         // Array, [2, 3]
-math.subset(b, math.index([0, 1], [0]))       // Matrix, [[0], [2]]
+math.subset(b, math.index([0, 1], [0]))       // Array, [[0], [2]]
 
 // get a subset
 d.subset(math.index([1, 2], [0, 1]))          // Matrix, [[3, 4], [6, 7]]
@@ -375,7 +400,7 @@ mutate the matrix.
 ```js
 const p = math.matrix([[1, 2], [3, 4]])
 p.set([0, 1], 5)
-// p is now [[1, 5], [3, 4]]
+p             // Matrix, [[1, 5], [3, 4]]
 p.get([1, 0]) // 3
 ```
 
@@ -392,7 +417,7 @@ For example, a boolean array can be created to represent all the even numbers in
 
 
 ```js
-const q = [1, 2, 3, 4]
+let q = [1, 2, 3, 4]
 math.subset(q, math.index([true, false, true, false]))      // Array [1, 3]
 
 // filtering
@@ -402,10 +427,12 @@ math.subset(q, math.index(math.larger(q, 2)))               // Array [3, 4]
 math.subset(q, math.index(math.larger(q, 5)))               // Array []
 
 // setting specific values, please note that the replacement value is broadcasted
-q = math.subset(q, math.index(math.smaller(q, 3)), 0)       // q = [0, 0, 3, 4]
+q = math.subset(q, math.index(math.smaller(q, 3)), 0)
+q                                                           // [0, 0, 3, 4]
 
 // replacing specific values
-math.subset(q, math.index(math.equal(q, 0)), [1, 2])        // q = [1, 2, 3, 4]
+q = math.subset(q, math.index(math.equal(q, 0)), [1, 2])
+q                                                           // [1, 2, 3, 4]
 ```
 
 The same can be accomplished in the parser in a much more compact manner. Please note that everything after `#` are comments.

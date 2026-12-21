@@ -55,7 +55,7 @@ describe('AssignmentNode', function () {
     assert.strictEqual(n4.name, 'b')
 
     const n5 = new AssignmentNode(new SymbolNode('a'), new IndexNode([new ConstantNode(1)]), new ConstantNode(1))
-    assert.strictEqual(n5.name, '')
+    assert.strictEqual(n5.name, null)
   })
 
   it('should compile an AssignmentNode without index', function () {

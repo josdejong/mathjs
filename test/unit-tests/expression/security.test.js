@@ -262,7 +262,13 @@ describe('security', function () {
   })
 
   it('should not allow accessing proto via dimension', function () {
-    assert.strictEqual(math.evaluate('a=index([0,1]);b=a.dimension("__proto__");b').toString(), '[null]')
+    assert.throws(
+      () => math.evaluate(
+        'a=index([0,1]);b=a.dimension("__proto__");b').toString(),
+      /IndexError/)
+    assert.strictEqual(
+      math.evaluate('a=index([1,2]);b=a.dimension("__proto__");b').toString(),
+      '[null]')
   })
 
   it('should not allow using restricted properties via subset (2)', function () {

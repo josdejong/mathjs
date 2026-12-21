@@ -68,6 +68,9 @@ describe('dotDivide', function () {
       const a = [[1, 2], [3, 4]]
       assert.deepStrictEqual(dotDivide(a, 2), [[0.5, 1], [1.5, 2]])
       assert.deepStrictEqual(dotDivide([], 2), [])
+      // jagged array
+      const ja = [[1, 2, 3], [4], [5, 6]]
+      assert.deepStrictEqual(dotDivide(ja, 2), [[0.5, 1, 1.5], [2], [2.5, 3]])
     })
 
     it('should divide 1 over a array element-wise', function () {
@@ -147,6 +150,13 @@ describe('dotDivide', function () {
       const a = math.sparse([[1, 2], [3, 4]])
       assert.deepStrictEqual(dotDivide(a, 2), math.sparse([[0.5, 1], [1.5, 2]]))
       assert.deepStrictEqual(dotDivide(math.sparse(), 2), math.sparse())
+    })
+
+    it('should divide the zeros of a sparse matrix by zero or NaN', function () {
+      const a = math.sparse([[2, 0], [0, -4]])
+      assert.deepStrictEqual(dotDivide(a, 0), math.matrix([[Infinity, NaN], [NaN, -Infinity]]))
+      assert.deepStrictEqual(dotDivide(a, NaN), math.matrix([[NaN, NaN], [NaN, NaN]]))
+      assert.deepStrictEqual(dotDivide(a, Infinity), math.sparse([[0, 0], [0, 0]]))
     })
 
     it('should divide 1 over a sparse matrix element-wise', function () {

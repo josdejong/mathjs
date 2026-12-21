@@ -1,5 +1,5 @@
 import assert from 'assert'
-import { toSymbol } from '../../../src/utils/latex.js'
+import { escapeLatex, toSymbol } from '../../../src/utils/latex.js'
 
 describe('util.latex', function () {
   it('should convert symbols with underscores', function () {
@@ -18,5 +18,15 @@ describe('util.latex', function () {
     const string = 'space tab\tunderscore_bla$/'
 
     assert.strictEqual(toSymbol(string), 'space~tab\\qquad{}underscore\\_bla\\$/')
+  })
+
+  it('should escape strings for LaTeX math mode', function () {
+    assert.strictEqual(escapeLatex('a\\b'), 'a\\backslash{}b')
+    assert.strictEqual(escapeLatex('a^b'), 'a\\hat{~}b')
+    assert.strictEqual(escapeLatex('a~b'), 'a\\sim{}b')
+    assert.strictEqual(escapeLatex('a–b'), 'a\\text{--}b')
+    assert.strictEqual(escapeLatex('a—b'), 'a\\text{---}b')
+    assert.strictEqual(escapeLatex('{}#$%&_'), '\\{\\}\\#\\$\\%\\&\\_')
+    assert.strictEqual(escapeLatex('a b\tc\r\nd\ne'), 'a~b\\qquad{}c\\newline{}d\\newline{}e')
   })
 })

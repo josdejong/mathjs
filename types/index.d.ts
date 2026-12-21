@@ -13,6 +13,10 @@ export type NoLiteralType<T> = T extends number
       ? boolean
       : T
 
+// Like NoLiteralType, but also widens bigint literals. Used for values that
+// are computed from the inputs, such as a sum or a mean.
+type NoLiteralScalarType<T> = T extends bigint ? bigint : NoLiteralType<T>
+
 export type MathNumericType = number | BigNumber | bigint | Fraction | Complex
 export type MathScalarType = MathNumericType | Unit
 export type MathGeneric<T extends MathScalarType = MathNumericType> = T
@@ -32,8 +36,7 @@ export type FactoryFunction<T> = (scope: MathScope) => T
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type MathScope<TValue = any> =
-  | Record<string, TValue>
-  | MapLike<string, TValue>
+  Record<string, TValue> | MapLike<string, TValue>
 
 // FactoryFunctionMap can be nested; all nested objects will be flattened
 export interface FactoryFunctionMap {
@@ -173,322 +176,6 @@ export interface ParseFunction {
    */
   isHexDigit(c: string): boolean
 }
-
-export interface NodeCtor {
-  new (): MathNode
-}
-
-export interface AccessorNode<
-  TObject extends MathNode = MathNode
-> extends MathNode {
-  type: 'AccessorNode'
-  isAccessorNode: true
-  object: TObject
-  index: IndexNode
-  name: string
-  optionalChaining: boolean
-}
-export interface AccessorNodeCtor {
-  new <TObject extends MathNode = MathNode>(
-    object: TObject,
-    index: IndexNode,
-    optionalChaining?: boolean
-  ): AccessorNode<TObject>
-}
-
-export interface ArrayNode<
-  TItems extends MathNode[] = MathNode[]
-> extends MathNode {
-  type: 'ArrayNode'
-  isArrayNode: true
-  items: [...TItems]
-}
-export interface ArrayNodeCtor {
-  new <TItems extends MathNode[] = MathNode[]>(
-    items: [...TItems]
-  ): ArrayNode<TItems>
-}
-
-export interface AssignmentNode<
-  TValue extends MathNode = MathNode
-> extends MathNode {
-  type: 'AssignmentNode'
-  isAssignmentNode: true
-  object: SymbolNode | AccessorNode
-  index: IndexNode | null
-  value: TValue
-  name: string
-}
-export interface AssignmentNodeCtor {
-  new <TValue extends MathNode = MathNode>(
-    object: SymbolNode,
-    value: TValue
-  ): AssignmentNode<TValue>
-  new <TValue extends MathNode = MathNode>(
-    object: SymbolNode | AccessorNode,
-    index: IndexNode,
-    value: TValue
-  ): AssignmentNode<TValue>
-}
-
-export interface BlockNode<TNode extends MathNode = MathNode> extends MathNode {
-  type: 'BlockNode'
-  isBlockNode: true
-  blocks: Array<{ node: TNode; visible: boolean }>
-}
-export interface BlockNodeCtor {
-  new <TNode extends MathNode = MathNode>(
-    arr: Array<{ node: TNode } | { node: TNode; visible: boolean }>
-  ): BlockNode
-}
-
-export interface ConditionalNode<
-  TCond extends MathNode = MathNode,
-  TTrueNode extends MathNode = MathNode,
-  TFalseNode extends MathNode = MathNode
-> extends MathNode {
-  type: 'ConditionalNode'
-  isConditionalNode: boolean
-  condition: TCond
-  trueExpr: TTrueNode
-  falseExpr: TFalseNode
-}
-export interface ConditionalNodeCtor {
-  new <
-    TCond extends MathNode = MathNode,
-    TTrueNode extends MathNode = MathNode,
-    TFalseNode extends MathNode = MathNode
-  >(
-    condition: TCond,
-    trueExpr: TTrueNode,
-    falseExpr: TFalseNode
-  ): ConditionalNode
-}
-
-export interface ConstantNode<
-  TValue extends
-    | string
-    | number
-    | boolean
-    | null
-    | undefined
-    | bigint
-    | BigNumber
-    | Fraction = number
-> extends MathNode {
-  type: 'ConstantNode'
-  isConstantNode: true
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  value: TValue
-}
-
-export interface ConstantNodeCtor {
-  new <
-    TValue extends
-      | string
-      | number
-      | boolean
-      | null
-      | undefined
-      | bigint
-      | BigNumber
-      | Fraction = string
-  >(
-    value: TValue
-  ): ConstantNode<TValue>
-}
-
-export interface FunctionAssignmentNode<
-  TExpr extends MathNode = MathNode
-> extends MathNode {
-  type: 'FunctionAssignmentNode'
-  isFunctionAssignmentNode: true
-  name: string
-  params: string[]
-  expr: TExpr
-}
-export interface FunctionAssignmentNodeCtor {
-  new <TExpr extends MathNode = MathNode>(
-    name: string,
-    params: string[],
-    expr: TExpr
-  ): FunctionAssignmentNode<TExpr>
-}
-
-export interface FunctionNode<
-  TFn = SymbolNode,
-  TArgs extends MathNode[] = MathNode[]
-> extends MathNode {
-  type: 'FunctionNode'
-  isFunctionNode: true
-  fn: TFn
-  args: [...TArgs]
-}
-export interface FunctionNodeCtor {
-  new <TFn = SymbolNode, TArgs extends MathNode[] = MathNode[]>(
-    fn: TFn,
-    args: [...TArgs]
-  ): FunctionNode<TFn, TArgs>
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onUndefinedFunction: (name: string) => any
-}
-
-export interface IndexNode<
-  TDims extends MathNode[] = MathNode[]
-> extends MathNode {
-  type: 'IndexNode'
-  isIndexNode: true
-  dimensions: [...TDims]
-  dotNotation: boolean
-}
-export interface IndexNodeCtor {
-  new <TDims extends MathNode[] = MathNode[]>(dimensions: [...TDims]): IndexNode
-  new <TDims extends MathNode[] = MathNode[]>(
-    dimensions: [...TDims],
-    dotNotation: boolean
-  ): IndexNode<TDims>
-}
-
-export interface ObjectNode<
-  TProps extends Record<string, MathNode> = Record<string, MathNode>
-> extends MathNode {
-  type: 'ObjectNode'
-  isObjectNode: true
-  properties: TProps
-}
-export interface ObjectNodeCtor {
-  new <TProps extends Record<string, MathNode> = Record<string, MathNode>>(
-    properties: TProps
-  ): ObjectNode<TProps>
-}
-
-export type OperatorNodeMap = {
-  xor: 'xor'
-  and: 'and'
-  or: 'or'
-  bitOr: '|'
-  bitXor: '^|'
-  bitAnd: '&'
-  equal: '=='
-  unequal: '!='
-  smaller: '<'
-  larger: '>'
-  smallerEq: '<='
-  largerEq: '>='
-  leftShift: '<<'
-  rightArithShift: '>>'
-  rightLogShift: '>>>'
-  to: 'to'
-  add: '+'
-  subtract: '-'
-  multiply: '*'
-  divide: '/'
-  dotMultiply: '.*'
-  dotDivide: './'
-  mod: 'mod'
-  unaryPlus: '+'
-  unaryMinus: '-'
-  bitNot: '~'
-  not: 'not'
-  pow: '^'
-  dotPow: '.^'
-  factorial: '!'
-}
-
-export type OperatorNodeOp = OperatorNodeMap[keyof OperatorNodeMap]
-export type OperatorNodeFn = keyof OperatorNodeMap
-
-export interface OperatorNode<
-  TOp extends OperatorNodeMap[TFn] = never,
-  TFn extends OperatorNodeFn = never,
-  TArgs extends MathNode[] = MathNode[]
-> extends MathNode {
-  type: 'OperatorNode'
-  isOperatorNode: true
-  op: TOp
-  fn: TFn
-  args: [...TArgs]
-  implicit: boolean
-  isUnary(): boolean
-  isBinary(): boolean
-}
-
-export interface OperatorNodeCtor extends MathNode {
-  new <
-    TOp extends OperatorNodeMap[TFn],
-    TFn extends OperatorNodeFn,
-    TArgs extends MathNode[]
-  >(
-    op: TOp,
-    fn: TFn,
-    args: [...TArgs],
-    implicit?: boolean
-  ): OperatorNode<TOp, TFn, TArgs>
-}
-export interface ParenthesisNode<
-  TContent extends MathNode = MathNode
-> extends MathNode {
-  type: 'ParenthesisNode'
-  isParenthesisNode: true
-  content: TContent
-}
-export interface ParenthesisNodeCtor {
-  new <TContent extends MathNode>(content: TContent): ParenthesisNode<TContent>
-}
-
-export interface RangeNode<
-  TStart extends MathNode = MathNode,
-  TEnd extends MathNode = MathNode,
-  TStep extends MathNode = MathNode
-> extends MathNode {
-  type: 'RangeNode'
-  isRangeNode: true
-  start: TStart
-  end: TEnd
-  step: TStep | null
-}
-export interface RangeNodeCtor {
-  new <
-    TStart extends MathNode = MathNode,
-    TEnd extends MathNode = MathNode,
-    TStep extends MathNode = MathNode
-  >(
-    start: TStart,
-    end: TEnd,
-    step?: TStep
-  ): RangeNode<TStart, TEnd, TStep>
-}
-
-export interface RelationalNode<
-  TParams extends MathNode[] = MathNode[]
-> extends MathNode {
-  type: 'RelationalNode'
-  isRelationalNode: true
-  conditionals: string[]
-  params: [...TParams]
-}
-export interface RelationalNodeCtor {
-  new <TParams extends MathNode[] = MathNode[]>(
-    conditionals: string[],
-    params: [...TParams]
-  ): RelationalNode<TParams>
-}
-
-export interface SymbolNode extends MathNode {
-  type: 'SymbolNode'
-  isSymbolNode: true
-  name: string
-}
-export interface SymbolNodeCtor {
-  new (name: string): SymbolNode
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onUndefinedSymbol: (name: string) => any
-}
-
-/**
- * @deprecated since version 11.3. Prefer `MathNode` instead
- */
-export type MathNodeCommon = MathNode
 
 export type MathJsFunctionName = keyof MathJsInstance
 
@@ -822,16 +509,21 @@ export interface MathJsInstance extends MathJsFactory {
    * @param dataType The Matrix data type
    * @returns The created Matrix
    */
-  matrix(
-    data: MathCollection | string[],
+  matrix<T extends MathNumericType>(
+    data: MathCollection<T>,
     format?: MatrixStorageFormat,
     dataType?: string
-  ): Matrix
+  ): Matrix<T>
   matrix<T extends MathScalarType>(
     data: MathCollection<T>,
     format?: MatrixStorageFormat,
     dataType?: string
   ): Matrix<T>
+  matrix(
+    data: MathCollection | string[],
+    format?: MatrixStorageFormat,
+    dataType?: string
+  ): Matrix
 
   /**
    * Create a number or convert a string, boolean, or unit to a number.
@@ -841,14 +533,7 @@ export interface MathJsInstance extends MathJsFactory {
    */
   number(
     value?:
-      | string
-      | number
-      | BigNumber
-      | bigint
-      | Fraction
-      | boolean
-      | Unit
-      | null
+      string | number | BigNumber | bigint | Fraction | boolean | Unit | null
   ): number
   number(value?: MathCollection): number | MathCollection
   /**
@@ -928,7 +613,7 @@ export interface MathJsInstance extends MathJsFactory {
    * @param unit The unit to be created
    * @returns The created unit
    */
-  unit(value: MathNumericType, unit?: string): Unit
+  unit(value: MathNumericType, unit?: string | Unit): Unit
   unit(value: MathCollection): Unit[]
 
   /*************************************************************************
@@ -2595,14 +2280,16 @@ export interface MathJsInstance extends MathJsFactory {
   lgamma<T extends number | Complex>(n: T): NoLiteralType<T>
 
   /**
-   * Multinomial Coefficients compute the number of ways of picking a1,
-   * a2, ..., ai unordered outcomes from n possibilities. multinomial
-   * takes one array of integers as an argument. The following condition
-   * must be enforced: every ai <= 0
-   * @param a Integer number of objects in the subset
+   * Computes the number of ways of dividing a1 + a2 + ... + an distinct
+   * items into n groups of sizes a1, a2, ..., an, where the order within
+   * each group does not matter (the multinomial coefficient). multinomial
+   * takes the ai as arguments, or a single one-dimensional array, and throws
+   * an error if any entry is negative or not an integer.
+   * @param a Nonnegative integer sizes of the groups
    * @returns multinomial coefficient
    */
-  multinomial<T extends number | BigNumber>(a: T[]): NoLiteralType<T>
+  multinomial<T extends MathNumericType>(...a: T[]): NoLiteralType<T>
+  multinomial<T extends MathNumericType>(a: MathCollection<T>): NoLiteralType<T>
 
   /**
    * Compute the number of ways of obtaining an ordered subset of k
@@ -2995,19 +2682,53 @@ export interface MathJsInstance extends MathJsFactory {
   max(...args: MathScalarType[]): MathScalarType
   /**
    * @param A A single matrix
+   * @returns The maximum value
+   */
+  max<T extends MathScalarType>(A: T[] | T[][]): T
+  /**
+   * @param A A one dimensional array
    * @param dimension The maximum over the selected dimension
    * @returns The maximum value
    */
+  max<T extends MathScalarType>(A: T[], dimension: number | BigNumber): T
+  /**
+   * @param A A two dimensional array
+   * @param dimension The maximum over the selected dimension
+   * @returns An array with the maximum over the selected dimension
+   */
+  max<T extends MathScalarType>(A: T[][], dimension: number | BigNumber): T[]
+  /**
+   * @param A A multi dimensional array
+   * @param dimension The maximum over the selected dimension
+   * @returns The maximum over the selected dimension
+   */
   max<T extends MathScalarType>(
-    A: T[] | T[][],
-    dimension?: number | BigNumber
-  ): T
+    A: MathArray<T>,
+    dimension: number | BigNumber
+  ): T | MathArray<T>
   /**
    * @param A A single matrix
    * @param dimension The maximum over the selected dimension
+   * @returns A matrix with the maximum over the selected dimension
+   */
+  max<T extends MathScalarType>(
+    A: Matrix<T>,
+    dimension: number | BigNumber
+  ): Matrix<T>
+  /**
+   * @param A A single matrix
    * @returns The maximum value
    */
-  max(A: MathCollection, dimension?: number | BigNumber): MathScalarType
+  max(A: MathCollection): MathScalarType
+  /**
+   * @param A A single matrix
+   * @param dimension The maximum over the selected dimension
+   * @returns The maximum over the selected dimension
+   */
+  max(
+    A: MathCollection,
+    dimension: number | BigNumber
+  ): MathScalarType | MathCollection
 
   /**
    * Compute the mean value of matrix or a list with values. In case of a
@@ -3025,19 +2746,59 @@ export interface MathJsInstance extends MathJsFactory {
   mean(...args: MathScalarType[]): MathScalarType
   /**
    * @param A A single matrix
+   * @returns The mean value
+   */
+  mean<T extends MathScalarType>(A: T[] | T[][]): T
+  /**
+   * @param A A one dimensional array
    * @param dimension The mean over the selected dimension
    * @returns The mean value
    */
   mean<T extends MathScalarType>(
-    A: T[] | T[][],
-    dimension?: number | BigNumber
-  ): T
+    A: T[],
+    dimension: number | BigNumber
+  ): NoLiteralScalarType<T>
+  /**
+   * @param A A two dimensional array
+   * @param dimension The mean over the selected dimension
+   * @returns An array with the mean over the selected dimension
+   */
+  mean<T extends MathScalarType>(
+    A: T[][],
+    dimension: number | BigNumber
+  ): NoLiteralScalarType<T>[]
+  /**
+   * @param A A multi dimensional array
+   * @param dimension The mean over the selected dimension
+   * @returns The mean over the selected dimension
+   */
+  mean<T extends MathScalarType>(
+    A: MathArray<T>,
+    dimension: number | BigNumber
+  ): NoLiteralScalarType<T> | MathArray<NoLiteralScalarType<T>>
   /**
    * @param A A single matrix
    * @param dimension The mean over the selected dimension
+   * @returns A matrix with the mean over the selected dimension
+   */
+  mean<T extends MathScalarType>(
+    A: Matrix<T>,
+    dimension: number | BigNumber
+  ): Matrix<NoLiteralScalarType<T>>
+  /**
+   * @param A A single matrix
    * @returns The mean value
    */
-  mean(A: MathCollection, dimension?: number | BigNumber): MathScalarType
+  mean(A: MathCollection): MathScalarType
+  /**
+   * @param A A single matrix
+   * @param dimension The mean over the selected dimension
+   * @returns The mean over the selected dimension
+   */
+  mean(
+    A: MathCollection,
+    dimension: number | BigNumber
+  ): MathScalarType | MathCollection
 
   /**
    * Compute the median of a matrix or a list with values. The values are
@@ -3082,19 +2843,53 @@ export interface MathJsInstance extends MathJsFactory {
   min(...args: MathScalarType[]): MathScalarType
   /**
    * @param A A single matrix
+   * @returns The minimum value
+   */
+  min<T extends MathScalarType>(A: T[] | T[][]): T
+  /**
+   * @param A A one dimensional array
    * @param dimension The minimum over the selected dimension
    * @returns The minimum value
    */
+  min<T extends MathScalarType>(A: T[], dimension: number | BigNumber): T
+  /**
+   * @param A A two dimensional array
+   * @param dimension The minimum over the selected dimension
+   * @returns An array with the minimum over the selected dimension
+   */
+  min<T extends MathScalarType>(A: T[][], dimension: number | BigNumber): T[]
+  /**
+   * @param A A multi dimensional array
+   * @param dimension The minimum over the selected dimension
+   * @returns The minimum over the selected dimension
+   */
   min<T extends MathScalarType>(
-    A: T[] | T[][],
-    dimension?: number | BigNumber
-  ): T
+    A: MathArray<T>,
+    dimension: number | BigNumber
+  ): T | MathArray<T>
   /**
    * @param A A single matrix
    * @param dimension The minimum over the selected dimension
+   * @returns A matrix with the minimum over the selected dimension
+   */
+  min<T extends MathScalarType>(
+    A: Matrix<T>,
+    dimension: number | BigNumber
+  ): Matrix<T>
+  /**
+   * @param A A single matrix
    * @returns The minimum value
    */
-  min(A: MathCollection, dimension?: number | BigNumber): MathScalarType
+  min(A: MathCollection): MathScalarType
+  /**
+   * @param A A single matrix
+   * @param dimension The minimum over the selected dimension
+   * @returns The minimum over the selected dimension
+   */
+  min(
+    A: MathCollection,
+    dimension: number | BigNumber
+  ): MathScalarType | MathCollection
 
   /**
    * Computes the mode of a set of numbers or a list with values(numbers
@@ -3211,13 +3006,57 @@ export interface MathJsInstance extends MathJsFactory {
    * @param normalization Determines how to normalize the variance. Choose
    * ‘unbiased’ (default), ‘uncorrected’, or ‘biased’. Default value:
    * ‘unbiased’.
-   * @returns The standard deviation array
+   * @returns The standard deviation over the selected dimension
+   */
+  std(
+    array: MathNumericType[],
+    dimension: number | BigNumber,
+    normalization?: 'unbiased' | 'uncorrected' | 'biased'
+  ): MathNumericType
+  /**
+   * @param array A two dimensional array
+   * @param dimension A dimension to compute the standard deviation on
+   * @param normalization Determines how to normalize the variance
+   * @returns An array with the standard deviation over the selected dimension
+   */
+  std(
+    array: MathNumericType[][],
+    dimension: number | BigNumber,
+    normalization?: 'unbiased' | 'uncorrected' | 'biased'
+  ): MathNumericType[]
+  /**
+   * @param array A multi dimensional array
+   * @param dimension A dimension to compute the standard deviation on
+   * @param normalization Determines how to normalize the variance
+   * @returns The standard deviation over the selected dimension
+   */
+  std(
+    array: MathArray<MathNumericType>,
+    dimension: number | BigNumber,
+    normalization?: 'unbiased' | 'uncorrected' | 'biased'
+  ): MathNumericType | MathArray<MathNumericType>
+  /**
+   * @param array A single matrix
+   * @param dimension A dimension to compute the standard deviation on
+   * @param normalization Determines how to normalize the variance
+   * @returns A matrix with the standard deviation over the selected dimension
+   */
+  std(
+    array: Matrix,
+    dimension: number | BigNumber,
+    normalization?: 'unbiased' | 'uncorrected' | 'biased'
+  ): Matrix
+  /**
+   * @param array A single matrix or array
+   * @param dimension A dimension to compute the standard deviation on
+   * @param normalization Determines how to normalize the variance
+   * @returns The standard deviation over the selected dimension
    */
   std(
     array: MathCollection,
-    dimension?: number,
+    dimension: number | BigNumber,
     normalization?: 'unbiased' | 'uncorrected' | 'biased'
-  ): MathNumericType[]
+  ): MathNumericType | MathCollection
   /**
    * Compute the standard deviation of a matrix or a list with values. The
    * standard deviations is defined as the square root of the variance:
@@ -3236,7 +3075,7 @@ export interface MathJsInstance extends MathJsFactory {
    */
   std(
     array: MathCollection,
-    normalization: 'unbiased' | 'uncorrected' | 'biased'
+    normalization?: 'unbiased' | 'uncorrected' | 'biased'
   ): MathNumericType
 
   /**
@@ -3254,19 +3093,59 @@ export interface MathJsInstance extends MathJsFactory {
   sum(...args: MathScalarType[]): MathScalarType
   /**
    * @param A A single matrix
+   * @returns The sum of all values
+   */
+  sum<T extends MathScalarType>(A: T[] | T[][]): T
+  /**
+   * @param A A one dimensional array
    * @param dimension The sum over the selected dimension
    * @returns The sum of all values
    */
   sum<T extends MathScalarType>(
-    A: T[] | T[][],
-    dimension?: number | BigNumber
-  ): T
+    A: T[],
+    dimension: number | BigNumber
+  ): NoLiteralScalarType<T>
+  /**
+   * @param A A two dimensional array
+   * @param dimension The sum over the selected dimension
+   * @returns An array with the sum over the selected dimension
+   */
+  sum<T extends MathScalarType>(
+    A: T[][],
+    dimension: number | BigNumber
+  ): NoLiteralScalarType<T>[]
+  /**
+   * @param A A multi dimensional array
+   * @param dimension The sum over the selected dimension
+   * @returns The sum over the selected dimension
+   */
+  sum<T extends MathScalarType>(
+    A: MathArray<T>,
+    dimension: number | BigNumber
+  ): NoLiteralScalarType<T> | MathArray<NoLiteralScalarType<T>>
   /**
    * @param A A single matrix
    * @param dimension The sum over the selected dimension
+   * @returns A matrix with the sum over the selected dimension
+   */
+  sum<T extends MathScalarType>(
+    A: Matrix<T>,
+    dimension: number | BigNumber
+  ): Matrix<NoLiteralScalarType<T>>
+  /**
+   * @param A A single matrix
    * @returns The sum of all values
    */
-  sum(A: MathCollection, dimension?: number | BigNumber): MathScalarType
+  sum(A: MathCollection): MathScalarType
+  /**
+   * @param A A single matrix
+   * @param dimension The sum over the selected dimension
+   * @returns The sum over the selected dimension
+   */
+  sum(
+    A: MathCollection,
+    dimension: number | BigNumber
+  ): MathScalarType | MathCollection
 
   /**
    * Count the number of elements of a matrix, array or string.
@@ -3321,13 +3200,57 @@ export interface MathJsInstance extends MathJsFactory {
    * @param normalization normalization Determines how to normalize the
    * variance. Choose ‘unbiased’ (default), ‘uncorrected’, or ‘biased’.
    * Default value: ‘unbiased’.
-   * @returns variance matrix.
+   * @returns The variance over the selected dimension
+   */
+  variance(
+    array: MathNumericType[],
+    dimension: number | BigNumber,
+    normalization?: 'unbiased' | 'uncorrected' | 'biased'
+  ): MathNumericType
+  /**
+   * @param array A two dimensional array
+   * @param dimension A dimension to compute the variance on
+   * @param normalization Determines how to normalize the variance
+   * @returns An array with the variance over the selected dimension
+   */
+  variance(
+    array: MathNumericType[][],
+    dimension: number | BigNumber,
+    normalization?: 'unbiased' | 'uncorrected' | 'biased'
+  ): MathNumericType[]
+  /**
+   * @param array A multi dimensional array
+   * @param dimension A dimension to compute the variance on
+   * @param normalization Determines how to normalize the variance
+   * @returns The variance over the selected dimension
+   */
+  variance(
+    array: MathArray<MathNumericType>,
+    dimension: number | BigNumber,
+    normalization?: 'unbiased' | 'uncorrected' | 'biased'
+  ): MathNumericType | MathArray<MathNumericType>
+  /**
+   * @param array A single matrix
+   * @param dimension A dimension to compute the variance on
+   * @param normalization Determines how to normalize the variance
+   * @returns A matrix with the variance over the selected dimension
+   */
+  variance(
+    array: Matrix,
+    dimension: number | BigNumber,
+    normalization?: 'unbiased' | 'uncorrected' | 'biased'
+  ): Matrix
+  /**
+   * @param array A single matrix or array
+   * @param dimension A dimension to compute the variance on
+   * @param normalization Determines how to normalize the variance
+   * @returns The variance over the selected dimension
    */
   variance(
     array: MathCollection,
-    dimension?: number,
+    dimension: number | BigNumber,
     normalization?: 'unbiased' | 'uncorrected' | 'biased'
-  ): MathNumericType[]
+  ): MathNumericType | MathCollection
   /**
    * @param array A single matrix
    * @param normalization normalization Determines how to normalize the
@@ -3337,7 +3260,7 @@ export interface MathJsInstance extends MathJsFactory {
    */
   variance(
     array: MathCollection,
-    normalization: 'unbiased' | 'uncorrected' | 'biased'
+    normalization?: 'unbiased' | 'uncorrected' | 'biased'
   ): MathNumericType
 
   /**
@@ -4613,6 +4536,19 @@ export interface ResultSet {
   toJSON(): MathJSON
 }
 
+/**************************************************************************
+ * Node expression tree declarations
+ *
+ * The following section defines the interfaces and constructors for the
+ * base MathNode interface (corresponding to the base Node class
+ * in JavaScript) and all of the specialized Node types.
+ * Although they all have concrete JavaScript APIs, note that all of the
+ * specialized node interfaces have been made generic over the types of the
+ * attributes of the node, to allow a certain style of "specialized type
+ * guard" coding for processing Nodes. See
+ * [#2575](https://github.com/josdejong/mathjs/issues/2575) for details.
+ **************************************************************************
+ */
 export interface MathNode {
   isNode: true
   comment: string
@@ -4778,6 +4714,335 @@ export interface MathNode {
   ): void
 }
 
+export interface NodeCtor {
+  new (): MathNode
+}
+
+export interface AccessorNode<
+  TObject extends MathNode = MathNode
+> extends MathNode {
+  type: 'AccessorNode'
+  isAccessorNode: true
+  object: TObject
+  index: IndexNode
+  readonly name: string | null
+  optionalChaining: boolean
+}
+export interface AccessorNodeCtor {
+  new <TObject extends MathNode = MathNode>(
+    object: TObject,
+    index: IndexNode,
+    optionalChaining?: boolean
+  ): AccessorNode<TObject>
+}
+
+export interface ArrayNode<
+  TItems extends MathNode[] = MathNode[]
+> extends MathNode {
+  type: 'ArrayNode'
+  isArrayNode: true
+  items: [...TItems]
+}
+export interface ArrayNodeCtor {
+  new <TItems extends MathNode[] = MathNode[]>(
+    items: [...TItems]
+  ): ArrayNode<TItems>
+}
+
+export interface AssignmentNode<
+  TValue extends MathNode = MathNode
+> extends MathNode {
+  type: 'AssignmentNode'
+  isAssignmentNode: true
+  object: SymbolNode | AccessorNode
+  index: IndexNode | null
+  value: TValue
+  readonly name: string | null
+}
+export interface AssignmentNodeCtor {
+  new <TValue extends MathNode = MathNode>(
+    object: SymbolNode,
+    value: TValue
+  ): AssignmentNode<TValue>
+  new <TValue extends MathNode = MathNode>(
+    object: SymbolNode | AccessorNode,
+    index: IndexNode,
+    value: TValue
+  ): AssignmentNode<TValue>
+}
+
+export interface BlockNode<TNode extends MathNode = MathNode> extends MathNode {
+  type: 'BlockNode'
+  isBlockNode: true
+  blocks: Array<{ node: TNode; visible: boolean }>
+}
+export interface BlockNodeCtor {
+  new <TNode extends MathNode = MathNode>(
+    arr: Array<{ node: TNode } | { node: TNode; visible: boolean }>
+  ): BlockNode
+}
+
+export interface ConditionalNode<
+  TCond extends MathNode = MathNode,
+  TTrueNode extends MathNode = MathNode,
+  TFalseNode extends MathNode = MathNode
+> extends MathNode {
+  type: 'ConditionalNode'
+  isConditionalNode: boolean
+  condition: TCond
+  trueExpr: TTrueNode
+  falseExpr: TFalseNode
+}
+export interface ConditionalNodeCtor {
+  new <
+    TCond extends MathNode = MathNode,
+    TTrueNode extends MathNode = MathNode,
+    TFalseNode extends MathNode = MathNode
+  >(
+    condition: TCond,
+    trueExpr: TTrueNode,
+    falseExpr: TFalseNode
+  ): ConditionalNode
+}
+
+export interface ConstantNode<
+  TValue extends
+    | string
+    | number
+    | boolean
+    | null
+    | undefined
+    | bigint
+    | BigNumber
+    | Fraction = number
+> extends MathNode {
+  type: 'ConstantNode'
+  isConstantNode: true
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  value: TValue
+}
+
+export interface ConstantNodeCtor {
+  new <
+    TValue extends
+      | string
+      | number
+      | boolean
+      | null
+      | undefined
+      | bigint
+      | BigNumber
+      | Fraction = string
+  >(
+    value: TValue
+  ): ConstantNode<TValue>
+}
+
+export interface FunctionAssignmentNode<
+  TExpr extends MathNode = MathNode
+> extends MathNode {
+  type: 'FunctionAssignmentNode'
+  isFunctionAssignmentNode: true
+  name: string
+  params: string[]
+  expr: TExpr
+}
+export interface FunctionAssignmentNodeCtor {
+  new <TExpr extends MathNode = MathNode>(
+    name: string,
+    params: string[],
+    expr: TExpr
+  ): FunctionAssignmentNode<TExpr>
+}
+
+export interface FunctionNode<
+  TFn extends MathNode = SymbolNode,
+  TArgs extends MathNode[] = MathNode[]
+> extends MathNode {
+  type: 'FunctionNode'
+  isFunctionNode: true
+  readonly name: string
+  fn: TFn
+  args: [...TArgs]
+}
+export interface FunctionNodeCtor {
+  new <TArgs extends MathNode[] = MathNode[]>(
+    fn: string,
+    args: [...TArgs]
+  ): FunctionNode<SymbolNode, TArgs>
+  new <
+    TFn extends MathNode = SymbolNode,
+    TArgs extends MathNode[] = MathNode[]
+  >(
+    fn: TFn,
+    args: [...TArgs]
+  ): FunctionNode<TFn, TArgs>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onUndefinedFunction: (name: string) => any
+}
+
+export interface IndexNode<
+  TDims extends MathNode[] = MathNode[]
+> extends MathNode {
+  type: 'IndexNode'
+  isIndexNode: true
+  dimensions: [...TDims]
+  dotNotation: boolean
+}
+export interface IndexNodeCtor {
+  new <TDims extends MathNode[] = MathNode[]>(dimensions: [...TDims]): IndexNode
+  new <TDims extends MathNode[] = MathNode[]>(
+    dimensions: [...TDims],
+    dotNotation: boolean
+  ): IndexNode<TDims>
+}
+
+export interface ObjectNode<
+  TProps extends Record<string, MathNode> = Record<string, MathNode>
+> extends MathNode {
+  type: 'ObjectNode'
+  isObjectNode: true
+  properties: TProps
+}
+export interface ObjectNodeCtor {
+  new <TProps extends Record<string, MathNode> = Record<string, MathNode>>(
+    properties: TProps
+  ): ObjectNode<TProps>
+}
+
+export type OperatorNodeMap = {
+  xor: 'xor'
+  and: 'and'
+  or: 'or'
+  bitOr: '|'
+  bitXor: '^|'
+  bitAnd: '&'
+  equal: '=='
+  unequal: '!='
+  smaller: '<'
+  larger: '>'
+  smallerEq: '<='
+  largerEq: '>='
+  leftShift: '<<'
+  rightArithShift: '>>'
+  rightLogShift: '>>>'
+  to: 'to'
+  add: '+'
+  subtract: '-'
+  multiply: '*'
+  divide: '/'
+  dotMultiply: '.*'
+  dotDivide: './'
+  mod: 'mod'
+  unaryPlus: '+'
+  unaryMinus: '-'
+  bitNot: '~'
+  not: 'not'
+  pow: '^'
+  dotPow: '.^'
+  factorial: '!'
+}
+
+export type OperatorNodeOp = OperatorNodeMap[keyof OperatorNodeMap]
+export type OperatorNodeFn = keyof OperatorNodeMap
+
+export interface OperatorNode<
+  TOp extends OperatorNodeMap[TFn] = never,
+  TFn extends OperatorNodeFn = never,
+  TArgs extends MathNode[] = MathNode[]
+> extends MathNode {
+  type: 'OperatorNode'
+  isOperatorNode: true
+  op: TOp
+  fn: TFn
+  args: [...TArgs]
+  implicit: boolean
+  isUnary(): boolean
+  isBinary(): boolean
+}
+
+export interface OperatorNodeCtor extends MathNode {
+  new <
+    TOp extends OperatorNodeMap[TFn],
+    TFn extends OperatorNodeFn,
+    TArgs extends MathNode[]
+  >(
+    op: TOp,
+    fn: TFn,
+    args: [...TArgs],
+    implicit?: boolean
+  ): OperatorNode<TOp, TFn, TArgs>
+}
+export interface ParenthesisNode<
+  TContent extends MathNode = MathNode
+> extends MathNode {
+  type: 'ParenthesisNode'
+  isParenthesisNode: true
+  content: TContent
+}
+export interface ParenthesisNodeCtor {
+  new <TContent extends MathNode>(content: TContent): ParenthesisNode<TContent>
+}
+
+export interface RangeNode<
+  TStart extends MathNode = MathNode,
+  TEnd extends MathNode = MathNode,
+  TStep extends MathNode = MathNode
+> extends MathNode {
+  type: 'RangeNode'
+  isRangeNode: true
+  start: TStart
+  end: TEnd
+  step: TStep | null
+}
+export interface RangeNodeCtor {
+  new <
+    TStart extends MathNode = MathNode,
+    TEnd extends MathNode = MathNode,
+    TStep extends MathNode = MathNode
+  >(
+    start: TStart,
+    end: TEnd,
+    step?: TStep
+  ): RangeNode<TStart, TEnd, TStep>
+}
+
+export interface RelationalNode<
+  TParams extends MathNode[] = MathNode[]
+> extends MathNode {
+  type: 'RelationalNode'
+  isRelationalNode: true
+  conditionals: string[]
+  params: [...TParams]
+}
+export interface RelationalNodeCtor {
+  new <TParams extends MathNode[] = MathNode[]>(
+    conditionals: string[],
+    params: [...TParams]
+  ): RelationalNode<TParams>
+}
+
+export interface SymbolNode extends MathNode {
+  type: 'SymbolNode'
+  isSymbolNode: true
+  name: string
+}
+export interface SymbolNodeCtor {
+  new (name: string): SymbolNode
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onUndefinedSymbol: (name: string) => any
+}
+
+/**
+ * @deprecated since version 11.3. Prefer `MathNode` instead
+ */
+export type MathNodeCommon = MathNode
+
+/**************************
+ * End of Node declarations
+ **************************
+ */
+
 export interface Parser {
   /**
    * Evaluate an expression. Returns the result of the expression.
@@ -4840,13 +5105,7 @@ export interface FormatOptions {
    * example '123.4' and '1.4e7'.
    */
   notation?:
-    | 'fixed'
-    | 'exponential'
-    | 'engineering'
-    | 'auto'
-    | 'hex'
-    | 'bin'
-    | 'oct'
+    'fixed' | 'exponential' | 'engineering' | 'auto' | 'hex' | 'bin' | 'oct'
 
   /**
    * A number between 0 and 16 to round the digits of the number. In case
@@ -5103,7 +5362,10 @@ export interface MathJsChain<TValue> {
    * @param unit The unit to be created
    */
   unit(this: MathJsChain<string>, unit?: string): MathJsChain<Unit>
-  unit(this: MathJsChain<MathNumericType>, unit?: string): MathJsChain<Unit>
+  unit(
+    this: MathJsChain<MathNumericType>,
+    unit?: string | Unit
+  ): MathJsChain<Unit>
   unit(this: MathJsChain<MathCollection>): MathJsChain<Unit[]>
 
   /*************************************************************************
@@ -6483,14 +6745,19 @@ export interface MathJsChain<TValue> {
   ): MathJsChain<number>
 
   /**
-   * Multinomial Coefficients compute the number of ways of picking a1,
-   * a2, ..., ai unordered outcomes from n possibilities. multinomial
-   * takes one array of integers as an argument. The following condition
-   * must be enforced: every ai <= 0
+   * Computes the number of ways of dividing a1 + a2 + ... + an distinct
+   * items into n groups of sizes a1, a2, ..., an, where the order within
+   * each group does not matter (the multinomial coefficient). multinomial
+   * takes the ai as arguments, or a single one-dimensional array, and
+   * throws an error if any entry
+   * is negative or not an integer.
    */
-
-  multinomial<T extends number | BigNumber>(
-    a: MathJsChain<T[]>
+  multinomial<T extends MathNumericType>(
+    a1: MathJsChain<T>,
+    ...rest: T[]
+  ): MathJsChain<NoLiteralType<T>>
+  multinomial<T extends MathNumericType>(
+    a: MathJsChain<MathCollection<T>>
   ): MathJsChain<NoLiteralType<T>>
 
   /**

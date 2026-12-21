@@ -1,104 +1,19 @@
 import assert from 'node:assert'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { approxEqual, approxDeepEqual } from '../../tools/approx.js'
 import { collectDocs } from '../../tools/docgenerator.js'
 import { create, all } from '../../lib/esm/index.js'
+import { valueFromComment, compareWithExpected } from './docExpectations.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const math = create(all)
 const debug = process.argv.includes('--debug-docs')
+// list the example comments that are not checked, with the reason:
+//     npx mocha test/node-tests/doc.test.js --ignored-docs
+const showIgnored = process.argv.includes('--ignored-docs')
 
-function extractExpectation (comment, optional = false) {
-  if (comment === '') return undefined
-  const returnsParts = comment.split('eturns').map(s => s.trim())
-  if (returnsParts.length > 1) return extractValue(returnsParts[1])
-  const outputsParts = comment.split('utputs')
-  if (outputsParts.length > 1) {
-    let output = outputsParts[1]
-    if (output[0] === ':') output = output.substring(1)
-    return extractValue(output.trim())
-  }
-  // None of the usual flags; if we need a value,
-  // assume the whole comment is the desired value. Otherwise return undefined
-  if (optional) return undefined
-  return extractValue(comment)
-}
-
-function extractValue (spec) {
-  // First check for a leading keyword:
-  const words = spec.split(' ')
-  // If the last word end in 'i' and the value is not labeled as complex,
-  // label it for the comment writer:
-  if (words[words.length - 1].substr(-1) === 'i' && words[0] !== 'Complex') {
-    words.unshift('Complex')
-  }
-  // Collapse 'Dense Matrix' into 'DenseMatrix'
-  if (words[0] === 'Dense' && words[1] === 'Matrix') {
-    words.shift()
-    words[0] = 'DenseMatrix'
-  }
-  // Collapse 'Complex Matrix' into 'ComplexMatrix', similarly for 'Array'
-  if (words[0] === 'Complex') {
-    if (words[1] === 'Matrix') {
-      words.shift()
-      words[0] = 'ComplexMatrix'
-    } else if (words[1] === 'Array') {
-      words.shift()
-      words[0] = 'ComplexArray'
-    } else if (words[1].startsWith('[')) {
-      words[0] = 'ComplexArray'
-    }
-  }
-  const keywords = {
-    number: 'Number(_)',
-    BigNumber: 'math.bignumber(_)',
-    Fraction: 'math.fraction(_)',
-    Complex: "math.complex('_')",
-    Unit: "math.unit('_')",
-    Array: '_',
-    Matrix: 'math.matrix(_)',
-    DenseMatrix: "math.matrix(_, 'dense')",
-    ComplexArray: 'math.complex(_)',
-    ComplexMatrix: 'math.complex(math.matrix(_))',
-    string: '_',
-    Node: 'math.parse(_)',
-    value: 'math._',
-    throws: "'_'"
-  }
-  if (words[0] in keywords) {
-    const template = keywords[words[0]]
-    const spot = template.indexOf('_')
-    let filler = words.slice(1).join(' ')
-    if (words[0] === 'Complex') { // a bit of a hack here :(
-      filler = words.slice(1).join('')
-    }
-    spec = template.substring(0, spot) + filler + template.substr(spot + 1)
-  }
-  if (spec.substring(0, 7) === 'matrix(') {
-    spec = 'math.' + spec // More hackery :(
-  }
-  let value
-  try {
-    value = eval(spec) // eslint-disable-line no-eval
-  } catch (err) {
-    if (spec[0] === '[') {
-      // maybe it was an array with mathjs expressions in it
-      try {
-        value = math.evaluate(spec).toArray()
-      } catch (newError) {
-        value = spec
-      }
-    } else if (err instanceof SyntaxError || err instanceof ReferenceError) {
-      value = spec
-    } else {
-      throw err
-    }
-  }
-  if (words[0] === 'Node') { // and even more :(
-    delete value.comment
-  }
-  return value
+function ignore (name, comment, reason) {
+  if (showIgnored) console.log(`IGNORED ${name}: // ${comment}  (${reason})`)
 }
 
 const ignoreFunctions = new Set([
@@ -107,19 +22,27 @@ const ignoreFunctions = new Set([
 
 const knownProblems = new Set([
   'setUnion', 'randomInt',
-  'random', 'pickRandom', 'kldivergence',
-  'parser', 'compile', 're', 'im',
+  'random', 'pickRandom',
+  'parser', 'compile',
   'subset', 'squeeze', 'rotationMatrix',
   'rotate', 'reshape', 'partitionSelect', 'matrixFromFunction',
-  'matrixFromColumns', 'getMatrixDataType', 'eigs', 'diff', 'slu',
-  'rationalize', 'qr', 'lusolve', 'lup', 'derivative',
-  'symbolicEqual', 'schur', 'sylvester', 'freqz', 'round',
+  'matrixFromColumns', 'getMatrixDataType', 'diff', 'slu',
+  'rationalize', 'lusolve',
+  'schur', 'sylvester', 'freqz', 'round',
   'import', 'typed',
   'unit', 'sparse', 'matrix', 'index', 'bignumber', 'fraction', 'complex',
   'parse'
 ])
 
 let issueCount = 0
+
+function onIssue (note) {
+  issueCount++
+  if (debug) console.log(note)
+}
+const extractExpectation = (comment, optional, notProse) =>
+  valueFromComment(math, comment, optional, notProse)
+const checkExpectation = (want, got) => compareWithExpected(math, want, got, onIssue)
 
 function maybeCheckExpectation (name, expected, expectedFrom, got, gotFrom) {
   if (knownProblems.has(name)) {
@@ -140,54 +63,6 @@ function maybeCheckExpectation (name, expected, expectedFrom, got, gotFrom) {
       console.error(`DOC ERROR: '${gotFrom}' was supposed to '${expectedFrom}'`)
       throw err
     }
-  }
-}
-
-function checkExpectation (want, got) {
-  if (Array.isArray(want)) {
-    if (!Array.isArray(got)) {
-      got = want.valueOf()
-    }
-    return approxDeepEqual(got, want, 1e-9)
-  }
-  if (want instanceof math.Unit && got instanceof math.Unit) {
-    if (got.fixPrefix !== want.fixPrefix ||
-      got.skipAutomaticSimplification !== want.skipAutomaticSimplification
-    ) {
-      issueCount++
-      if (debug) {
-        console.log('  Note: Ignoring different flags in Unit comparison')
-      }
-      got.fixPrefix = want.fixPrefix
-      got.skipAutomaticSimplification = want.skipAutomaticSimplification
-    }
-    return approxDeepEqual(got, want, 1e-9)
-  }
-  if (want instanceof math.Complex && got instanceof math.Complex) {
-    return approxDeepEqual(got, want, 1e-9)
-  }
-  if (typeof want === 'number' && typeof got === 'number' && want !== got) {
-    issueCount++
-    if (debug) {
-      console.log(`  Note: return value ${got} not exactly as expected: ${want}`)
-    }
-    return approxEqual(got, want, 1e-9)
-  }
-  if (
-    typeof want === 'string' &&
-    typeof got === 'string' &&
-    want.endsWith('Error') &&
-    got.startsWith(want)
-  ) {
-    return true // we obtained the expected error type
-  }
-  if (want && got && want.isBigNumber && got.isBigNumber) {
-    return approxEqual(got, want, 1e-50)
-  }
-  if (typeof want !== 'undefined') {
-    return approxDeepEqual(got, want)
-  } else {
-    // don't check if we don't know what the result is supposed to be
   }
 }
 
@@ -375,36 +250,32 @@ const knownUndocumented = new Set([
 
 // Functions yet to obtain individual History listings:
 const knownNoHistory = new Set([
-  'config', 'typed', 'derivative', 'leafCount', 'lsolve', 'lsolveAll', 'lup',
-  'lusolve', 'lyap', 'qr', 'rationalize', 'resolve', 'schur', 'simplify',
-  'simplifyConstant', 'simplifyCore', 'slu', 'sylvester', 'symbolicEqual',
-  'usolve', 'usolveAll', 'abs', 'add', 'cbrt', 'ceil', 'cube', 'divide',
-  'dotDivide', 'dotMultiply', 'dotPow', 'exp', 'expm', 'expm1', 'fix', 'floor',
-  'gcd', 'hypot', 'invmod', 'lcm', 'log10', 'log1p', 'log2', 'mod', 'multiply',
-  'norm', 'nthRoot', 'nthRoots', 'pow', 'round', 'sign', 'sqrt', 'sqrtm',
-  'square', 'subtract', 'unaryMinus', 'unaryPlus', 'xgcd', 'bitAnd', 'bitNot',
-  'bitOr', 'bitXor', 'leftShift', 'rightArithShift', 'rightLogShift',
-  'bellNumbers', 'catalan', 'composition', 'stirlingS2', 'arg', 'conj', 'im',
-  're', 'compile', 'evaluate', 'help', 'parser', 'distance', 'intersect',
-  'and', 'not', 'nullish', 'or', 'xor', 'column', 'concat', 'count', 'cross',
-  'ctranspose', 'det', 'diag', 'diff', 'dot', 'eigs', 'fft', 'filter',
+  'config', 'typed', 'leafCount',
+  'lusolve', 'lyap', 'rationalize', 'resolve', 'schur', 'simplify',
+  'simplifyConstant', 'slu', 'sylvester',
+  'abs', 'cube', 'expm', 'hypot', 'log10', 'log1p', 'log2',
+  'pow', 'round', 'sign', 'sqrt', 'sqrtm',
+  'square', 'unaryMinus', 'unaryPlus', 'bitNot',
+  'bellNumbers', 'composition', 'arg', 'conj',
+  'compile', 'evaluate', 'help', 'parser', 'distance', 'intersect',
+  'not', 'nullish', 'column', 'count', 'cross',
+  'ctranspose', 'det', 'diag', 'diff', 'dot', 'fft', 'filter',
   'flatten', 'forEach', 'getMatrixDataType', 'identity', 'ifft', 'inv', 'kron',
   'mapSlices', 'matrixFromColumns', 'matrixFromFunction', 'matrixFromRows',
   'ones', 'partitionSelect', 'pinv', 'range', 'reshape', 'resize', 'rotate',
   'rotationMatrix', 'row', 'size', 'sort', 'squeeze', 'subset', 'trace',
   'transpose', 'zeros', 'solveODE', 'bernoulli', 'combinations',
-  'combinationsWithRep', 'factorial', 'gamma', 'kldivergence', 'lgamma',
-  'multinomial', 'permutations', 'pickRandom', 'random', 'randomInt',
-  'compareNatural', 'compareText', 'deepEqual', 'equal', 'equalText', 'larger',
-  'largerEq', 'smaller', 'smallerEq', 'unequal', 'setCartesian',
-  'setDifference', 'setDistinct', 'setIntersect', 'setIsSubset',
+  'combinationsWithRep', 'factorial', 'gamma', 'lgamma',
+  'permutations', 'pickRandom', 'random', 'randomInt',
+  'compareText', 'equalText',
+  'setCartesian', 'setDifference', 'setDistinct', 'setIntersect', 'setIsSubset',
   'setMultiplicity', 'setPowerset', 'setSize', 'setSymDifference', 'setUnion',
   'freqz', 'zpk2tf', 'erf', 'zeta', 'corr', 'cumsum', 'mad', 'max', 'mean',
   'median', 'min', 'mode', 'prod', 'quantileSeq', 'std', 'sum', 'variance',
   'acos', 'acosh', 'acot', 'acoth', 'acsc', 'acsch', 'asec', 'asech', 'asin',
-  'asinh', 'atan', 'atan2', 'atanh', 'cos', 'cosh', 'cot', 'coth', 'csc',
-  'csch', 'sec', 'sech', 'sin', 'sinh', 'tan', 'tanh', 'to', 'toBest', 'bin',
-  'clone', 'hasNumericValue', 'hex', 'isBounded', 'isFinite', 'isInteger',
+  'asinh', 'atan', 'atanh', 'cos', 'cosh', 'cot', 'coth', 'csc',
+  'csch', 'sec', 'sech', 'sin', 'sinh', 'tan', 'tanh', 'toBest', 'bin',
+  'clone', 'hasNumericValue', 'hex', 'isBounded', 'isInteger',
   'isNaN', 'isNegative', 'isNumeric', 'isPositive', 'isPrime', 'isZero',
   'oct', 'print', 'typeOf', 'bignumber', 'chain', 'number', 'splitUnit'
 ])
@@ -468,12 +339,6 @@ describe('Testing examples from (jsdoc) comments', function () {
           for (const line of lines) {
             if (line.includes('//')) {
               let parts = line.split('//')
-              if (parts[0] && !parts[0].trim()) {
-                // Indented comment, unusual in examples
-                // assume this is a comment within some code to evaluate
-                // i.e., ignore it
-                continue
-              }
               // Comment specifying a future value or the return of prior code
               parts = parts.map(s => s.trim())
               if (parts[0] !== '') {
@@ -487,7 +352,11 @@ describe('Testing examples from (jsdoc) comments', function () {
                   expectationFrom = expectationFrom.slice(0, -3)
                   discardAccumulation = false
                 }
-                expectation = extractExpectation(expectationFrom)
+                // Prose does not specify a value if there was no first part:
+                expectation = extractExpectation(expectationFrom, false, !parts[0])
+                if (expectation === undefined) {
+                  ignore(doc.name, expectationFrom, 'no value stated')
+                }
                 parts[1] = ''
               }
               if (accumulation && !accumulation.includes('console.log(')) {
@@ -501,9 +370,16 @@ describe('Testing examples from (jsdoc) comments', function () {
                 maybeCheckExpectation(
                   doc.name, expectation, expectationFrom, value, accumulation)
                 if (discardAccumulation) accumulation = ''
+              } else if (accumulation && expectationFrom) {
+                ignore(doc.name, expectationFrom, 'example contains console.log')
               }
               expectationFrom = parts[1]
               expectation = extractExpectation(expectationFrom, 'requireSignal')
+              if (expectation === undefined && expectationFrom) {
+                // only a comment with 'returns', 'result', or 'outputs' states the
+                // value of the code after it
+                ignore(doc.name, expectationFrom, 'pre-comment, no value stated')
+              }
             } else {
               if (line !== '') {
                 if (accumulation) { accumulation += '\n' }

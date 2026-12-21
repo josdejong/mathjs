@@ -729,6 +729,12 @@ describe('parse', function () {
       assert.deepStrictEqual(parseAndEval('a[1:2:3, [2]]', scope), math.matrix([[2], [8]]))
     })
 
+    it('should access a literal matrix', function () {
+      const node = math.parse('[1,2][1]')
+      assert.strictEqual(node.name, null)
+      assert.strictEqual(node.evaluate(), 1)
+    })
+
     it('should get a matrix subset of a matrix subset', function () {
       const scope = {
         a: math.matrix([

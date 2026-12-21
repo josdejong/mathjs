@@ -1,4 +1,4 @@
-import { isBigInt, isBigNumber } from '../../utils/is.js'
+import { isFraction } from '../../utils/is.js'
 import { format, sign, nearlyEqual } from '../../utils/number.js'
 import { factory } from '../../utils/factory.js'
 
@@ -53,33 +53,24 @@ export const createRangeClass = /* #__PURE__ */ factory(name, dependencies, () =
     const hasEnd = end !== null && end !== undefined
     const hasStep = step !== null && step !== undefined
 
-    if (hasStart) {
-      if (isBigNumber(start)) {
-        start = start.toNumber()
-      } else if (typeof start !== 'number' && !isBigInt(start)) {
-        throw new TypeError('Parameter start must be a number or bigint')
-      }
-    }
-    if (hasEnd) {
-      if (isBigNumber(end)) {
-        end = end.toNumber()
-      } else if (typeof end !== 'number' && !isBigInt(end)) {
-        throw new TypeError('Parameter end must be a number or bigint')
-      }
-    }
-    if (hasStep) {
-      if (isBigNumber(step)) {
-        step = step.toNumber()
-      } else if (typeof step !== 'number' && !isBigInt(step)) {
-        throw new TypeError('Parameter step must be a number or bigint')
-      }
-    }
+    if (hasStart && isFraction(start)) start = start.valueOf()
+    if (hasEnd && isFraction(end)) end = end.valueOf()
+    if (hasStep && isFraction(step)) step = step.valueOf()
 
     this.start = hasStart ? parseFloat(start) : 0
     this.end = hasEnd ? parseFloat(end) : 0
     this.step = hasStep ? parseFloat(step) : 1
     if (hasStep && nearlyEqual(this.step, 0)) {
       throw new Error('Step must not be zero')
+    }
+    if (Number.isNaN(this.start)) {
+      throw new TypeError(`Parameter start must be numeric, not "${start}"`)
+    }
+    if (Number.isNaN(this.end)) {
+      throw new TypeError(`Parameter end must be numeric, not "${end}"`)
+    }
+    if (Number.isNaN(this.step)) {
+      throw new TypeError(`Parameter step must be numeric, not "${step}"`)
     }
   }
 
