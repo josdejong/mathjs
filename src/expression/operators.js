@@ -156,9 +156,7 @@ export const properties = [
       associativity: 'left',
       associativeWith: [
         'OperatorNode:multiply',
-        'OperatorNode:divide',
-        'Operator:dotMultiply',
-        'Operator:dotDivide'
+        'OperatorNode:divide'
       ]
     },
     'OperatorNode:divide': {
@@ -176,10 +174,8 @@ export const properties = [
       op: '.*',
       associativity: 'left',
       associativeWith: [
-        'OperatorNode:multiply',
-        'OperatorNode:divide',
         'OperatorNode:dotMultiply',
-        'OperatorNode:doDivide'
+        'OperatorNode:dotDivide'
       ]
     },
     'OperatorNode:dotDivide': {
@@ -198,9 +194,7 @@ export const properties = [
       associativity: 'left',
       associativeWith: [
         'OperatorNode:multiply',
-        'OperatorNode:divide',
-        'Operator:dotMultiply',
-        'Operator:dotDivide'
+        'OperatorNode:divide'
       ]
     }
   },
@@ -368,7 +362,7 @@ export function getAssociativity (_node, parenthesis) {
 export function isAssociativeWith (nodeA, nodeB, parenthesis) {
   // ParenthesisNodes are only ignored when not in 'keep' mode
   const a = (parenthesis !== 'keep') ? nodeA.getContent() : nodeA
-  const b = (parenthesis !== 'keep') ? nodeA.getContent() : nodeB
+  const b = (parenthesis !== 'keep') ? nodeB.getContent() : nodeB
   const identifierA = a.getIdentifier()
   const identifierB = b.getIdentifier()
   const index = getPrecedence(a, parenthesis)
