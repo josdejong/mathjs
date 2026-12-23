@@ -5,6 +5,8 @@ import math from '../../../../src/defaultInstance.js'
 const Index = math.Index
 const Range = math.Range
 const ImmutableDenseMatrix = math.ImmutableDenseMatrix
+const big = math.bignumber
+const frac = math.fraction
 
 describe('Index', function () {
   it('should create an Index', function () {
@@ -16,8 +18,11 @@ describe('Index', function () {
       new Range(0, 10, 1),
       new Range(4, 6, 1)
     ])
-    assert.deepStrictEqual(new Index(new ImmutableDenseMatrix([0, 10]))._dimensions, [new ImmutableDenseMatrix([0, 10])])
-    assert.deepStrictEqual(new Index([0, 10])._dimensions, [new ImmutableDenseMatrix([0, 10])])
+    assert.deepStrictEqual(
+      new Index(new ImmutableDenseMatrix([0, 10]))._dimensions,
+      [new ImmutableDenseMatrix([0, 10], 'number')])
+    assert.deepStrictEqual(new Index([0, 10])._dimensions,
+      [new ImmutableDenseMatrix([0, 10], 'number')])
     assert.deepStrictEqual(new Index(10)._dimensions, [10])
   })
 
@@ -30,6 +35,20 @@ describe('Index', function () {
       new Range(0, 10, 1),
       new Range(4, 6, 1)
     ])
+    assert.deepStrictEqual(new Index([1n, 3n])._dimensions,
+      [new ImmutableDenseMatrix([1, 3], 'number')])
+  })
+
+  it('should create an Index from BigNumbers', function () {
+    assert.deepStrictEqual(new Index(big(0), big(2))._dimensions, [0, 2])
+    assert.deepStrictEqual(new Index([big(1), big(3)])._dimensions,
+      [new ImmutableDenseMatrix([1, 3], 'number')])
+  })
+
+  it('should create an Index from Fractions', function () {
+    assert.deepStrictEqual(new Index(frac(0), frac(2))._dimensions, [0, 2])
+    assert.deepStrictEqual(new Index([frac(1), frac(3)])._dimensions,
+      [new ImmutableDenseMatrix([1, 3], 'number')])
   })
 
   it('should create an Index from a Range', function () {
@@ -37,11 +56,15 @@ describe('Index', function () {
   })
 
   it('should create an Index from a Matrix', function () {
-    assert.deepStrictEqual(new Index(math.matrix([0, 10]))._dimensions, [new ImmutableDenseMatrix([0, 10])])
+    assert.deepStrictEqual(
+      new Index(math.matrix([0, 10]))._dimensions,
+      [new ImmutableDenseMatrix([0, 10], 'number')])
   })
 
   it('should create an Index from an Array', function () {
-    assert.deepStrictEqual(new Index([0, 10])._dimensions, [new ImmutableDenseMatrix([0, 10])])
+    assert.deepStrictEqual(
+      new Index([0, 10])._dimensions,
+      [new ImmutableDenseMatrix([0, 10], 'number')])
   })
 
   it('should create an Index from a string', function () {
@@ -49,7 +72,9 @@ describe('Index', function () {
   })
 
   it('should create an Index from a ImmutableDenseMatrix', function () {
-    assert.deepStrictEqual(new Index(new ImmutableDenseMatrix([0, 10]))._dimensions, [new ImmutableDenseMatrix([0, 10])])
+    assert.deepStrictEqual(
+      new Index(new ImmutableDenseMatrix([0, 10]))._dimensions,
+      [new ImmutableDenseMatrix([0, 10], 'number')])
   })
 
   it('should create an Index from an array with ranges', function () {
@@ -61,7 +86,9 @@ describe('Index', function () {
   it('should create an Index from an array with sets', function () {
     const index = Index.create([new ImmutableDenseMatrix([0, 10]), new ImmutableDenseMatrix([4])])
     assert(index instanceof Index)
-    assert.deepStrictEqual(index._dimensions, [new ImmutableDenseMatrix([0, 10]), new ImmutableDenseMatrix([4])])
+    assert.deepStrictEqual(index._dimensions,
+      [new ImmutableDenseMatrix([0, 10], 'number'),
+        new ImmutableDenseMatrix([4], 'number')])
   })
 
   it('should calculate the size of an Index', function () {
@@ -146,7 +173,7 @@ describe('Index', function () {
         dimensions: [
           new Range(0, 10, 1),
           2,
-          new ImmutableDenseMatrix([1, 2, 3])
+          new ImmutableDenseMatrix([1, 2, 3], 'number')
         ]
       })
   })
@@ -179,7 +206,8 @@ describe('Index', function () {
     assert.deepStrictEqual(index.dimension(2), new Range(3, -1, -1))
 
     assert(index.dimension(3) instanceof ImmutableDenseMatrix)
-    assert.deepStrictEqual(index.dimension(3), new ImmutableDenseMatrix([1, 2, 3]))
+    assert.deepStrictEqual(index.dimension(3),
+      new ImmutableDenseMatrix([1, 2, 3], 'number'))
 
     assert.strictEqual(index.dimension(4), null)
   })
@@ -200,7 +228,7 @@ describe('Index', function () {
       { dimension: 2, index: 0 },
       { dimension: new Range(0, 8, 2), index: 1 },
       { dimension: new Range(3, -1, -1), index: 2 },
-      { dimension: new ImmutableDenseMatrix([1, 2, 3]), index: 3 }
+      { dimension: new ImmutableDenseMatrix([1, 2, 3], 'number'), index: 3 }
     ])
   })
 

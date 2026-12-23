@@ -93,12 +93,11 @@ export const createAssignmentNode = /* #__PURE__ */ factory(name, dependencies, 
     // readonly property name
     get name () {
       if (this.index) {
-        return (this.index.isObjectProperty())
+        return this.index.isObjectProperty()
           ? this.index.getObjectProperty()
-          : ''
-      } else {
-        return this.object.name || ''
+          : null
       }
+      return this.object.name
     }
 
     get type () { return name }

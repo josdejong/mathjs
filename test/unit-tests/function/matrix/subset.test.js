@@ -60,7 +60,7 @@ describe('subset', function () {
     assert.throws(function () { subset(a, index(6, 0)) }, RangeError)
     assert.throws(function () { subset(a, index(1)) }, RangeError)
     assert.throws(function () { subset(a, index(1, 0, 0)) }, RangeError)
-    assert.throws(function () { subset(a, index(1.3, 0)) }, TypeError)
+    assert.throws(function () { subset(a, index(1.3, 0)) }, /IndexError/)
   })
 
   it('should get the right subset of an object', function () {
@@ -93,7 +93,7 @@ describe('subset', function () {
     assert.throws(function () { subset(b, index(6, 0)) }, RangeError)
     assert.throws(function () { subset(b, index(1)) }, RangeError)
     assert.throws(function () { subset(b, index(1, 0, 0)) }, RangeError)
-    assert.throws(function () { subset(b, index(1.3, 0)) }, TypeError)
+    assert.throws(function () { subset(b, index(1.3, 0)) }, /IndexError/)
   })
 
   const d = [[1, 2], [3, 4]]
@@ -165,7 +165,7 @@ describe('subset', function () {
 
   it('should throw an error if setting the subset of an array with an invalid index', function () {
     assert.throws(function () { subset(d, index(1), 123) }, RangeError)
-    assert.throws(function () { subset(d, index(1.3, 0), 123) }, TypeError)
+    assert.throws(function () { subset(d, index(1.3, 0), 123) }, /IndexError/)
   })
 
   it('should set the right subset of a matrix', function () {
@@ -177,7 +177,7 @@ describe('subset', function () {
 
   it('should throw an error if setting the subset of a matrix with an invalid replacement', function () {
     assert.throws(function () { subset(d, index(1), 123) }, RangeError)
-    assert.throws(function () { subset(d, index(1.3, 0), 123) }, TypeError)
+    assert.throws(function () { subset(d, index(1.3, 0), 123) }, /IndexError/)
   })
 
   describe('string', function () {
@@ -189,8 +189,8 @@ describe('subset', function () {
     it('should throw an error if trying to access an invalid subset of a string', function () {
       // assert.throws(function () {subset('hello', 1);}, TypeError)
       assert.throws(function () { subset('hello', index([6])) }, RangeError)
-      assert.throws(function () { subset('hello', index([-2])) }, RangeError)
-      assert.throws(function () { subset('hello', index([1.3])) }, TypeError)
+      assert.throws(function () { subset('hello', index([-2])) }, /IndexError/)
+      assert.throws(function () { subset('hello', index([1.3])) }, /IndexError/)
     })
 
     it('should set the right subset of a string', function () {

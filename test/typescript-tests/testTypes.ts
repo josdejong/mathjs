@@ -3211,9 +3211,15 @@ Match types of exact positional arguments.
   const node1 = new ConstantNode(2)
   const node2 = new SymbolNode('x')
   const node3 = new FunctionNode('sqrt', [node2])
+  expectTypeOf(node3.name).toMatchTypeOf<string | null>()
+  expectTypeOf(node3.fn).toMatchTypeOf<SymbolNode>()
   const node4 = new OperatorNode('+', 'add', [node1, node3])
   expectTypeOf(node4.args[0]).toMatchTypeOf<ConstantNode>()
   expectTypeOf(node4.args[1].args[0]).toMatchTypeOf<SymbolNode>()
+  const node5 = new AccessorNode(node3, new IndexNode([]))
+  expectTypeOf(node5.name).toMatchTypeOf<string | null>()
+  const node6 = new AssignmentNode(node2, node1)
+  expectTypeOf(node6.name).toMatchTypeOf<string | null>()
 }
 {
   const node1 = new ConstantNode(2)

@@ -51,7 +51,7 @@ describe('FunctionNode', function () {
     assert.strictEqual(n2.name, 'toString')
 
     const n3 = new FunctionNode(new OperatorNode('+', 'add', []), [new ConstantNode(4)])
-    assert.strictEqual(n3.name, '')
+    assert.strictEqual(n3.name, null)
   })
 
   it('should throw an error when evaluating an undefined function', function () {

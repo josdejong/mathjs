@@ -41,7 +41,7 @@ describe('AccessorNode', function () {
     assert.strictEqual(n1.name, 'toString')
 
     const n2 = new AccessorNode(new SymbolNode('a'), new IndexNode([new ConstantNode(1)]))
-    assert.strictEqual(n2.name, '')
+    assert.strictEqual(n2.name, null)
   })
 
   it('should compile a AccessorNode', function () {

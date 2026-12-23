@@ -93,6 +93,7 @@ export const createFunctionNode = /* #__PURE__ */ factory(name, dependencies, ({
      * @param {./Node | string} fn
      *     Item resolving to a function on which to invoke
      *     the arguments, typically a SymbolNode or AccessorNode
+     *     A string argument is coerced to a SymbolNode
      * @param {./Node[]} args
      */
     constructor (fn, args, optional) {
@@ -119,7 +120,7 @@ export const createFunctionNode = /* #__PURE__ */ factory(name, dependencies, ({
 
     // readonly property name
     get name () {
-      return this.fn.name || ''
+      return this.fn.name || null
     }
 
     static name = name

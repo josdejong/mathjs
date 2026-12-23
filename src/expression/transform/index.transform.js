@@ -1,3 +1,4 @@
+import { errorTransform } from './utils/errorTransform.js'
 import {
   isArray, isBigInt, isBigNumber, isMatrix, isNumber, isRange
 } from '../../utils/is.js'
@@ -42,7 +43,11 @@ export const createIndexTransform = /* #__PURE__ */ factory(name, dependencies, 
     }
 
     const res = new Index()
-    Index.apply(res, args)
+    try {
+      Index.apply(res, args)
+    } catch (e) {
+      throw errorTransform(e)
+    }
     return res
   }
 }, { isTransformFunction: true })

@@ -111,6 +111,14 @@ const replaceEmails = {
   '<84263676+yxshee@users.noreply.github.com>': {
     author: 'yash',
     email: '<yxshdogra@gmail.com>'
+  },
+  '<rahulsingh.ranjan06@gmail.com>': {
+    author: 'Rahul Ranjan',
+    email: '<rahulsingh.ranjan06@gmail.com>',
+  },
+  '<52608949+A5omics@users.noreply.github.com>': {
+    author: 'Atomics-hub',
+    email: '<ryan36005@gmail.com>'
   }
 }
 

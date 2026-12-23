@@ -183,13 +183,18 @@ export const createImmutableDenseMatrixClass = /* #__PURE__ */ factory(name, dep
   ImmutableDenseMatrix.prototype.min = function () {
     // check min has been calculated before
     if (this._min === null) {
-      // minimum
-      let m = null
-      // compute min
-      this.forEach(function (v) {
-        if (m === null || smaller(v, m)) { m = v }
-      })
-      this._min = m !== null ? m : undefined
+      if (this._size.length === 1 && this._datatype === 'number') {
+        if (this._size[0] === 0) this._min = undefined
+        else this._min = Math.min.apply(null, this._data)
+      } else {
+        // minimum
+        let m = null
+        // compute min
+        this.forEach(function (v) {
+          if (m === null || smaller(v, m)) { m = v }
+        }, false, true)
+        this._min = m !== null ? m : undefined
+      }
     }
     return this._min
   }
@@ -201,13 +206,18 @@ export const createImmutableDenseMatrixClass = /* #__PURE__ */ factory(name, dep
   ImmutableDenseMatrix.prototype.max = function () {
     // check max has been calculated before
     if (this._max === null) {
-      // maximum
-      let m = null
-      // compute max
-      this.forEach(function (v) {
-        if (m === null || smaller(m, v)) { m = v }
-      })
-      this._max = m !== null ? m : undefined
+      if (this._size.length === 1 && this._datatype === 'number') {
+        if (this._size[0] === 0) this._max = undefined
+        else this._max = Math.max.apply(null, this._data)
+      } else {
+        // maximum
+        let m = null
+        // compute max
+        this.forEach(function (v) {
+          if (m === null || smaller(m, v)) { m = v }
+        }, false, true)
+        this._max = m !== null ? m : undefined
+      }
     }
     return this._max
   }

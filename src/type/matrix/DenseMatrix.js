@@ -1,5 +1,9 @@
 // deno-lint-ignore-file no-this-alias
-import { isArray, isBigNumber, isCollection, isIndex, isMatrix, isNumber, isString, typeOf } from '../../utils/is.js'
+import { IndexError } from '../../error/IndexError.js'
+import {
+  isArray, isBigNumber, isCollection, isIndex, isMatrix, isNumber,
+  isRange, isString, typeOf
+} from '../../utils/is.js'
 import { arraySize, getArrayDataType, processSizesWildcard, reshape, resize, unsqueeze, validate, validateIndex, broadcastTo, get } from '../../utils/array.js'
 import { format } from '../../utils/string.js'
 import { isInteger } from '../../utils/number.js'
@@ -233,11 +237,13 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
       }
 
       // validate if any of the ranges in the index is out of range
-      const min = index.min()
+      // We already know that all indices are nonnegative integers,
+      // so we just need to check that the max is not too large.
       const max = index.max()
       for (let i = 0, ii = matrix._size.length; i < ii; i++) {
-        validateIndex(min[i], matrix._size[i])
-        validateIndex(max[i], matrix._size[i])
+        if (max[i] >= matrix._size[i]) {
+          throw new IndexError(max[i], matrix._size[i])
+        }
       }
 
       // retrieve submatrix
@@ -269,7 +275,11 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
       function _mapIndex (dim, callback) {
         // applies a callback for when the index is a Number or a Matrix
         if (isNumber(dim)) return callback(dim)
-        else return dim.map(callback).valueOf()
+        // Avoid turning Ranges into arrays:
+        if (isRange(dim)) return dim.map(callback)
+        // We know dim matrices are 1D, so safe to get array and use faster
+        // Array.map()
+        return dim.valueOf().map(callback)
       }
 
       if (isNumber(dims)) {
@@ -279,12 +289,18 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
       }
       if (depth < maxDepth) {
         return _mapIndex(dims, dimIndex => {
-          validateIndex(dimIndex, data.length)
+          // indices were checked to be nonnegative integers when created,
+          // so all that remains to check is they are not too large.
+          if (dimIndex >= data.length) {
+            throw new IndexError(dimIndex, data.length)
+          }
           return getSubmatrixRecursive(data[dimIndex], depth + 1)
         })
       } else {
         return _mapIndex(dims, dimIndex => {
-          validateIndex(dimIndex, data.length)
+          if (dimIndex >= data.length) {
+            throw new IndexError(dimIndex, data.length)
+          }
           return data[dimIndex]
         })
       }
@@ -400,20 +416,30 @@ export const createDenseMatrixClass = /* #__PURE__ */ factory(name, dependencies
     function setSubmatrixRecursive (data, submatrix, depth = 0) {
       const range = index.dimension(depth)
       const recursiveCallback = (rangeIndex, i) => {
-        validateIndex(rangeIndex, data.length)
-        setSubmatrixRecursive(data[rangeIndex], submatrix[i[0]], depth + 1)
+        // we already know all indices are nonnegative integers, so
+        // just check they are not too large:
+        if (rangeIndex >= data.length) {
+          throw new IndexError(rangeIndex, data.length)
+        }
+        setSubmatrixRecursive(data[rangeIndex], submatrix[i], depth + 1)
       }
       const finalCallback = (rangeIndex, i) => {
-        validateIndex(rangeIndex, data.length)
-        data[rangeIndex] = submatrix[i[0]]
+        if (rangeIndex >= data.length) {
+          throw new IndexError(rangeIndex, data.length)
+        }
+        data[rangeIndex] = submatrix[i]
       }
 
       if (depth < maxDepth) {
-        if (isNumber(range)) recursiveCallback(range, [0])
-        else range.forEach(recursiveCallback)
+        if (isNumber(range)) recursiveCallback(range, 0)
+        else if (isRange(range)) {
+          range.forEach((ix, [i]) => recursiveCallback(ix, i))
+        } else range.valueOf().forEach(recursiveCallback)
       } else {
-        if (isNumber(range)) finalCallback(range, [0])
-        else range.forEach(finalCallback)
+        if (isNumber(range)) finalCallback(range, 0)
+        else if (isRange(range)) {
+          range.forEach((ix, [i]) => finalCallback(ix, i))
+        } else range.valueOf().forEach(finalCallback)
       }
     }
   }
