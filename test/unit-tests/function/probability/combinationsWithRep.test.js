@@ -9,7 +9,7 @@ describe('combinations', function () {
     assert.strictEqual(combinationsWithRep(8, 33), 18643560)
     assert.strictEqual(combinationsWithRep(63, 7), 1078897248)
     assert.strictEqual(combinationsWithRep(25, 6), 593775)
-    assert.strictEqual(combinationsWithRep(5, 0), 1)  // C(n - 1, 0) = 1
+    assert.strictEqual(combinationsWithRep(5, 0), 1) // C(n - 1, 0) = 1
   })
 
   it('should return exact results whenever the value fits a double', function () {
@@ -28,6 +28,12 @@ describe('combinations', function () {
     assert.deepStrictEqual(combinationsWithRep(math.bignumber(8), math.bignumber(33)), math.bignumber(18643560))
     assert.deepStrictEqual(combinationsWithRep(math.bignumber(63), math.bignumber(7)), math.bignumber(1078897248))
     assert.deepStrictEqual(combinationsWithRep(math.bignumber(25), math.bignumber(6)), math.bignumber(593775))
+  })
+
+  it('should forward bigint arguments through the generic path', function () {
+    assert.strictEqual(combinationsWithRep(7n, 5n), 462)
+    assert.strictEqual(combinationsWithRep(5n, 0n), 1)
+    assert.throws(function () { combinationsWithRep(7n, -1n) }, TypeError)
   })
 
   it('should not work with non-integer and negative input', function () {

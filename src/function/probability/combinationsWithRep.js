@@ -50,11 +50,11 @@ export const createCombinationsWithRep = /* #__PURE__ */ factory(name, dependenc
    */
   return typed(name, {
     // combinationsWithRep(n, k) == combinations(n + k - 1, k). The identity is
-    // expressed through the generic addScalar, so the only type-specific
-    // knowledge left is the list of supported types, shared with combinations.
-    // When combinations learns a new type, adding it to this signature is the
-    // single edit needed here.
-    'number | BigNumber, number | BigNumber': function (n, k) {
+    // expressed through the generic addScalar and the validation through the
+    // generic isInteger/isPositive/isNegative, so this function owns no
+    // type-specific knowledge at all: any type that combinations learns to
+    // handle (including bigint) is forwarded automatically.
+    'any, any': function (n, k) {
       if (!isInteger(n) || !isPositive(n) || !isInteger(k) || isNegative(k)) {
         throw new TypeError('Positive integer value expected in function combinationsWithRep')
       }
