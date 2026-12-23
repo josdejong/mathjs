@@ -540,8 +540,10 @@ export const createRationalize = /* #__PURE__ */ factory(name, dependencies, ({
 
         if (noPai !== null) {
           // -(unary),^  : children of *,+,-
+          // ^ : also child of -(unary)
           if ((node.fn === 'unaryMinus' || node.fn === 'pow') && noPai.fn !== 'add' &&
-                                noPai.fn !== 'subtract' && noPai.fn !== 'multiply') { throw new Error('Invalid ' + node.op + ' placing') }
+                                noPai.fn !== 'subtract' && noPai.fn !== 'multiply' &&
+                                !(node.fn === 'pow' && noPai.fn === 'unaryMinus')) { throw new Error('Invalid ' + node.op + ' placing') }
 
           // -,+,* : children of +,-
           if ((node.fn === 'subtract' || node.fn === 'add' || node.fn === 'multiply') &&
