@@ -336,6 +336,9 @@ describe('OperatorNode', function () {
       ex({ i: 'a*(b*c)', skeep: 'a * (b * c)', sauto: 'a * b * c', lkeep: ' a\\cdot\\left(\\mathrm{b}\\cdot c\\right)', lauto: ' a\\cdot\\mathrm{b}\\cdot c' })
       ex({ i: '(a*b)/c', skeep: '(a * b) / c', sauto: 'a * b / c', lkeep: '\\frac{\\left( a\\cdot\\mathrm{b}\\right)}{ c}', lauto: '\\frac{ a\\cdot\\mathrm{b}}{ c}' })
       ex({ i: 'a*(b/c)', skeep: 'a * (b / c)', sauto: 'a * b / c', lkeep: ' a\\cdot\\left(\\frac{\\mathrm{b}}{ c}\\right)', lauto: ' a\\cdot\\frac{\\mathrm{b}}{ c}' })
+
+      ex({ i: 'a.*(b.*c)', skeep: 'a .* (b .* c)', sauto: 'a .* b .* c', lkeep: ' a.\\cdot\\left(\\mathrm{b}.\\cdot c\\right)', lauto: ' a.\\cdot\\mathrm{b}.\\cdot c' })
+      ex({ i: 'a.*(b./c)', skeep: 'a .* (b ./ c)', sauto: 'a .* b ./ c', lkeep: ' a.\\cdot\\left(\\mathrm{b}.: c\\right)', lauto: ' a.\\cdot\\mathrm{b}.: c' })
     })
 
     it('on left associative OperatorNodes that are not associative with another Node', function () {
@@ -348,6 +351,11 @@ describe('OperatorNode', function () {
       ex({ i: 'a/(b/c)', s: 'a / (b / c)', lkeep: '\\frac{ a}{\\left(\\frac{\\mathrm{b}}{ c}\\right)}', lauto: '\\frac{ a}{\\frac{\\mathrm{b}}{ c}}' })
       ex({ i: '(a/b)*c', skeep: '(a / b) * c', sauto: 'a / b * c', lkeep: '\\left(\\frac{ a}{\\mathrm{b}}\\right)\\cdot c', lauto: '\\frac{ a}{\\mathrm{b}}\\cdot c' })
       ex({ i: 'a/(b*c)', s: 'a / (b * c)', lkeep: '\\frac{ a}{\\left(\\mathrm{b}\\cdot c\\right)}', lauto: '\\frac{ a}{\\mathrm{b}\\cdot c}' })
+
+      ex({ i: 'a*(b mod c)', s: 'a * (b mod c)', l: ' a\\cdot\\left(\\mathrm{b}\\mod c\\right)' })
+      ex({ i: 'a*(b.*c)', s: 'a * (b .* c)', l: ' a\\cdot\\left(\\mathrm{b}.\\cdot c\\right)' })
+      ex({ i: 'a*(b./c)', s: 'a * (b ./ c)', l: ' a\\cdot\\left(\\mathrm{b}.: c\\right)' })
+      ex({ i: 'a.*(b*c)', s: 'a .* (b * c)', l: ' a.\\cdot\\left(\\mathrm{b}\\cdot c\\right)' })
     })
 
     it('on right associative OperatorNodes that are not associative with another Node', function () {

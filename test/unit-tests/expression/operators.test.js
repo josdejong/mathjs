@@ -119,6 +119,18 @@ describe('operators', function () {
     assert.strictEqual(isAssociativeWith(p, sub, 'keep'), null)
   })
 
+  it('should look at the content of the second node to determine if it is associative', function () {
+    const a = new ConstantNode(1)
+
+    const multiply = new OperatorNode('*', 'multiply', [a, a])
+    const mod = new OperatorNode('mod', 'mod', [a, a])
+
+    assert.strictEqual(isAssociativeWith(multiply, new ParenthesisNode(multiply), 'auto'), true)
+    assert.strictEqual(isAssociativeWith(multiply, new ParenthesisNode(mod), 'auto'), false)
+    assert.strictEqual(isAssociativeWith(multiply, mod, 'auto'), false)
+    assert.strictEqual(isAssociativeWith(multiply, mod, 'keep'), false)
+  })
+
   it('should get the operator of a function name', function () {
     assert.strictEqual(getOperator('multiply'), '*')
     assert.strictEqual(getOperator('ctranspose'), "'")
