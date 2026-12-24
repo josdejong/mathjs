@@ -120,11 +120,23 @@ describe('derivative', function () {
     compareString(derivativeWithoutSimplify('1 - (-x)', 'x'), '0 - (-1)')
   })
 
+  it('should give the real slope for odd roots at negative values', function () {
+    // https://github.com/josdejong/mathjs/issues/3894
+    // x^(2/3) is the complex principal power for negative x, but cbrt and
+    // nthRoot return the real root there, so the slope has to stay real
+    assert.strictEqual(derivative('cbrt(x)', 'x').evaluate({ x: -8 }), 1 / 12)
+    assert.strictEqual(derivative('cbrt(x)', 'x').evaluate({ x: 8 }), 1 / 12)
+    assert.strictEqual(derivative('nthRoot(x, 3)', 'x').evaluate({ x: -8 }), 1 / 12)
+    assert.strictEqual(derivative('nthRoot(x, 5)', 'x').evaluate({ x: -32 }), 1 / 80)
+    assert.strictEqual(derivative('nthRoot(x, 2)', 'x').evaluate({ x: 4 }), 1 / 4)
+    assert.strictEqual(derivative('sqrt(x)', 'x').evaluate({ x: 4 }), 1 / 4)
+  })
+
   it('should properly take the derivative of mathematical functions', function () {
-    compareString(derivativeWithoutSimplify('cbrt(6x)', 'x'), '6 * 1 / (3 * (6 x) ^ (2 / 3))')
+    compareString(derivativeWithoutSimplify('cbrt(6x)', 'x'), '6 * 1 / (3 * cbrt(6 x) ^ 2)')
     compareString(derivativeWithoutSimplify('sqrt(6x)', 'x'), '6 * 1 / (2 * sqrt(6 x))')
     compareString(derivativeWithoutSimplify('nthRoot(6x)', 'x'), '6 * 1 / (2 * sqrt(6 x))')
-    compareString(derivativeWithoutSimplify('nthRoot(6x, 3)', 'x'), '1 / 3 * 6 * 1 * (6 x) ^ (1 / 3 - 1)')
+    compareString(derivativeWithoutSimplify('nthRoot(6x, 3)', 'x'), '6 * 1 / (3 * nthRoot(6 x, 3) ^ (3 - 1))')
 
     compareString(derivativeWithoutSimplify('nthRoot((6x), (2x))', 'x'), '(6 x) ^ (1 / (2 x)) * ((6 * 1) * 1 / (2 x) / (6 x) + -1 * (2 * 1) / (2 x) ^ 2 * log((6 x)))')
     compareString(derivativeWithoutSimplify('log((6*x))', 'x'), '(6 * 1) / (6 * x)')

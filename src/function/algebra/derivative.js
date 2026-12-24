@@ -243,36 +243,59 @@ export const createDerivative = /* #__PURE__ */ factory(name, dependencies, ({
       let funcDerivative
       switch (node.name) {
         case 'cbrt':
-          // d/dx(cbrt(x)) = 1 / (3x^(2/3))
+          // d/dx(cbrt(x)) = 1 / (3 cbrt(x)^2)
+          // Writing the denominator as x^(2/3) gives the complex principal
+          // root for negative x, which is not the value cbrt returns there.
           div = true
           funcDerivative = new OperatorNode('*', 'multiply', [
             createConstantNode(3),
             new OperatorNode('^', 'pow', [
-              arg0,
-              new OperatorNode('/', 'divide', [
-                createConstantNode(2),
-                createConstantNode(3)
-              ])
+              new FunctionNode('cbrt', [arg0]),
+              createConstantNode(2)
             ])
           ])
           break
         case 'sqrt':
-        case 'nthRoot':
           // d/dx(sqrt(x)) = 1 / (2*sqrt(x))
+          div = true
+          funcDerivative = new OperatorNode('*', 'multiply', [
+            createConstantNode(2),
+            new FunctionNode('sqrt', [arg0])
+          ])
+          break
+        case 'nthRoot':
           if (node.args.length === 1) {
+            // d/dx(nthRoot(x)) = 1 / (2*sqrt(x))
             div = true
             funcDerivative = new OperatorNode('*', 'multiply', [
               createConstantNode(2),
               new FunctionNode('sqrt', [arg0])
             ])
           } else if (node.args.length === 2) {
-            // Rearrange from nthRoot(x, a) -> x^(1/a)
-            arg1 = new OperatorNode('/', 'divide', [
-              createConstantNode(1),
-              node.args[1]
-            ])
+            if (isConst(node.args[1])) {
+              // d/dx(nthRoot(x, a)) = 1 / (a nthRoot(x, a)^(a - 1))
+              // Keeping nthRoot keeps the real root for negative x, which
+              // rewriting to x^(1/a) does not.
+              div = true
+              funcDerivative = new OperatorNode('*', 'multiply', [
+                node.args[1],
+                new OperatorNode('^', 'pow', [
+                  new FunctionNode('nthRoot', [arg0, node.args[1].clone()]),
+                  new OperatorNode('-', 'subtract', [
+                    node.args[1].clone(),
+                    createConstantNode(1)
+                  ])
+                ])
+              ])
+            } else {
+              // Rearrange from nthRoot(x, a) -> x^(1/a)
+              arg1 = new OperatorNode('/', 'divide', [
+                createConstantNode(1),
+                node.args[1]
+              ])
 
-            return _derivative(new OperatorNode('^', 'pow', [arg0, arg1]), isConst)
+              return _derivative(new OperatorNode('^', 'pow', [arg0, arg1]), isConst)
+            }
           }
           break
         case 'log10':
