@@ -27,3 +27,14 @@ Example usage:
 math.sin(math.pi / 4)          // 0.7071067811865475
 math.multiply(math.i, math.i)  // -1
 ```
+
+## Physical constants
+
+The [physical constants table](../datatypes/units.md#physical-constants) lists
+the names, symbols, values and units of constants such as `speedOfLight` and
+`gravity`. Use `math.help('speedOfLight')` to see examples for a constant.
+
+```js
+math.speedOfLight.toNumber('km/s')       // 299792.458
+math.evaluate('2 kg * gravity to N')     // Unit 19.6133 N
+```

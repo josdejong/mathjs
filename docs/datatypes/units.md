@@ -426,7 +426,7 @@ Name                      | Symbol                                           | V
 magneticConstant          | <i>&mu;<sub>0</sub></i>                          | 1.25663706212e-6       | N &#183; A<sup>-2</sup>
 electricConstant          | <i>&epsilon;<sub>0</sub></i>                     | 8.8541878128e-12       | F &#183; m<sup>-1</sup>
 vacuumImpedance           | <i>Z<sub>0</sub></i>                             | 376.730313667         | &ohm;
-coulomb                   | <i>&kappa;</i>                                   | 8.987551792261171e9  | N &#183; m<sup>2</sup> &#183; C<sup>-2</sup>
+coulombConstant           | <i>&kappa;</i>                                   | 8.987551792261171e9  | N &#183; m<sup>2</sup> &#183; C<sup>-2</sup>
 elementaryCharge          | <i>e</i>                                         | 1.602176634e-19     | C
 bohrMagneton              | <i>&mu;<sub>B</sub></i>                          | 9.2740100783e-24      | J &#183; T<sup>-1</sup>
 conductanceQuantum        | <i>G<sub>0</sub></i>                             | 7.748091729863649e-5     | S
@@ -434,6 +434,8 @@ inverseConductanceQuantum | <i>G<sub>0</sub><sup>-1</sup></i>                | 1
 magneticFluxQuantum       | <i><font face="Symbol">f</font><sub>0</sub></i>  | 2.0678338484619295e-15     | Wb
 nuclearMagneton           | <i>&mu;<sub>N</sub></i>                          | 5.0507837461e-27      | J &#183; T<sup>-1</sup>
 klitzing                  | <i>R<sub>K</sub></i>                             | 25812.807459304513       | &ohm;
+
+The deprecated name `coulomb` is an alias for `coulombConstant`.
 
 <!-- TODO: implement josephson
 josephson                 | <i>K<sub>J</sub></i>                             | 4.8359787011e-14    | Hz &#183; V<sup>-1</sup>
