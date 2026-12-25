@@ -451,8 +451,8 @@ fermiCoupling           | <i>G<sub>F</sub></i>         | 1.1663787e-5          |
 fineStructure           | <i>&alpha;</i>               | 7.2973525693e-3     | -
 hartreeEnergy           | <i>E<abbr>h</abbr> </i>      | 4.3597447222071e-18      | J
 protonMass              | <i>m<sub>p</sub></i>         | 1.67262192369e-27     | kg
-deuteronMass            | <i>m<sub>d</sub></i>         | 3.3435830926e-27      | kg
-neutronMass             | <i>m<sub>n</sub></i>         | 1.6749271613e-27      | kg
+deuteronMass            | <i>m<sub>d</sub></i>         | 3.3435837724e-27      | kg
+neutronMass             | <i>m<sub>n</sub></i>         | 1.67492749804e-27     | kg
 quantumOfCirculation    | <i>h / (2m<sub>e</sub>)</i>  | 3.6369475516e-4     | m<sup>2</sup> &#183; s<sup>-1</sup>
 rydberg                 | <i>R<sub>&infin;</sub></i>   | 10973731.568160     | m<sup>-1</sup>
 thomsonCrossSection     |                              | 6.6524587321e-29     | m<sup>2</sup>
