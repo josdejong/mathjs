@@ -265,7 +265,7 @@ const knownNoHistory = new Set([
   'ones', 'partitionSelect', 'pinv', 'range', 'reshape', 'resize', 'rotate',
   'rotationMatrix', 'row', 'size', 'sort', 'squeeze', 'subset', 'trace',
   'transpose', 'zeros', 'solveODE', 'bernoulli', 'combinations',
-  'combinationsWithRep', 'factorial', 'gamma', 'lgamma',
+  'factorial', 'gamma', 'lgamma',
   'permutations', 'pickRandom', 'random', 'randomInt',
   'compareText', 'equalText',
   'setCartesian', 'setDifference', 'setDistinct', 'setIntersect', 'setIsSubset',
