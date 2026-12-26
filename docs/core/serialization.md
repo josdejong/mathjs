@@ -15,8 +15,8 @@ function:
 ```js
 const x = math.complex('2 + 3i')
 const str = JSON.stringify(x, math.replacer)
-console.log(str)
-// outputs a string '{"mathjs":"Complex","re":2,"im":3}'
+str
+// returns '{"mathjs":"Complex","re":2,"im":3}'
 ```
 
 > IMPORTANT: in most cases works, serialization correctly without

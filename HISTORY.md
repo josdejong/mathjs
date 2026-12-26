@@ -2,6 +2,8 @@
 
 # unpublished changes in develop since v15.3.0
 
+- Tests: examples in docs/ pages are now run as tests; updates examples
+  accordingly (#3778). Thanks @yxshee.
 - Fix: Internal function escapeLatex (used in some Node.toTex() methods)
   now produces math-mode-appropriate latex code. Drops use of external
   package escape-latex (#3853). Thanks @A5omics.

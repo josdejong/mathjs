@@ -107,11 +107,11 @@ export const createFormat = /* #__PURE__ */ factory(name, dependencies, ({ typed
    *    math.format(2000, {lowerExp: -2, upperExp: 2})          // returns '2e+3'
    *
    *    function formatCurrency(value) {
-   *      // return currency notation with two digits:
+   *      // Produces currency notation with two digits: ...
    *      return '$' + value.toFixed(2)
    *
-   *      // you could also use math.format inside the callback:
-   *      // return '$' + math.format(value, {notation: 'fixed', precision: 2})
+   *      // It also works to use math.format inside the callback ...
+   *      // e.g., return '$' + math.format(value, {notation: 'fixed', precision: 2}) ...
    *    }
    *    math.format([2.1, 3, 0.016], formatCurrency)            // returns '[$2.10, $3.00, $0.02]'
    *
