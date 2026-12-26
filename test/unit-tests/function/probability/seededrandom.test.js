@@ -10,6 +10,16 @@ describe('seed', function () {
     assert.strictEqual(first, second)
   })
 
+  it('should keep generating the same numbers for a given seed', function () {
+    const math1 = math.create({ randomSeed: 'a' })
+    assert.strictEqual(math1.random(), 0.43449421599986604)
+    assert.strictEqual(math1.random(), 0.5451403460013228)
+    const math2 = math.create({ randomSeed: 1 })
+    assert.strictEqual(math2.random(), 0.2694488477791326)
+    const math3 = math.create({ randomSeed: { a: 1 } })
+    assert.strictEqual(math3.random(), 0.44846124724984415)
+  })
+
   it('should generate different number subsequent calls to seeded random', function () {
     const math2 = math.create({ randomSeed: 'a' })
     const first = math2.random()
