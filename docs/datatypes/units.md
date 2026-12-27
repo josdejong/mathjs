@@ -406,7 +406,7 @@ yotta | Y            | 1e24
 
 ### Physical Constants
 
-Math.js includes the following physical constants. See [Wikipedia](https://en.wikipedia.org/wiki/Physical_constants) for more information.
+Math.js includes the following physical constants. The values are those of CODATA 2022, the internationally recommended set, published by [NIST](https://physics.nist.gov/cuu/Constants/). See [Wikipedia](https://en.wikipedia.org/wiki/Physical_constants) for more information.
 
 
 #### Universal constants
@@ -423,16 +423,16 @@ reducedPlanckConstant | <i><span style="text-decoration:overline">h</span></i> |
 
 Name                      | Symbol                                           | Value                 | Unit
 --------------------------|--------------------------------------------------|-----------------------|----------------------------------------
-magneticConstant          | <i>&mu;<sub>0</sub></i>                          | 1.25663706212e-6       | N &#183; A<sup>-2</sup>
-electricConstant          | <i>&epsilon;<sub>0</sub></i>                     | 8.8541878128e-12       | F &#183; m<sup>-1</sup>
-vacuumImpedance           | <i>Z<sub>0</sub></i>                             | 376.730313667         | &ohm;
-coulomb                   | <i>&kappa;</i>                                   | 8.987551792261171e9  | N &#183; m<sup>2</sup> &#183; C<sup>-2</sup>
+magneticConstant          | <i>&mu;<sub>0</sub></i>                          | 1.25663706127e-6       | N &#183; A<sup>-2</sup>
+electricConstant          | <i>&epsilon;<sub>0</sub></i>                     | 8.8541878188e-12       | F &#183; m<sup>-1</sup>
+vacuumImpedance           | <i>Z<sub>0</sub></i>                             | 376.730313412         | &ohm;
+coulomb                   | <i>&kappa;</i>                                   | 8.9875517861708e9  | N &#183; m<sup>2</sup> &#183; C<sup>-2</sup>
 elementaryCharge          | <i>e</i>                                         | 1.602176634e-19     | C
-bohrMagneton              | <i>&mu;<sub>B</sub></i>                          | 9.2740100783e-24      | J &#183; T<sup>-1</sup>
+bohrMagneton              | <i>&mu;<sub>B</sub></i>                          | 9.2740100657e-24      | J &#183; T<sup>-1</sup>
 conductanceQuantum        | <i>G<sub>0</sub></i>                             | 7.748091729863649e-5     | S
 inverseConductanceQuantum | <i>G<sub>0</sub><sup>-1</sup></i>                | 12906.403729652257       | &ohm;
 magneticFluxQuantum       | <i><font face="Symbol">f</font><sub>0</sub></i>  | 2.0678338484619295e-15     | Wb
-nuclearMagneton           | <i>&mu;<sub>N</sub></i>                          | 5.0507837461e-27      | J &#183; T<sup>-1</sup>
+nuclearMagneton           | <i>&mu;<sub>N</sub></i>                          | 5.0507837393e-27      | J &#183; T<sup>-1</sup>
 klitzing                  | <i>R<sub>K</sub></i>                             | 25812.807459304513       | &ohm;
 
 <!-- TODO: implement josephson
@@ -444,19 +444,19 @@ josephson                 | <i>K<sub>J</sub></i>                             | 4
 
 Name                    | Symbol                | Value                 | Unit
 ------------------------|------------------------------|-----------------------|----------------------------------
-bohrRadius              | <i>a<sub>0</sub></i>         | 5.29177210903e-11    | m
-classicalElectronRadius | <i>r<sub>e</sub></i>         | 2.8179403262e-15    | m
-electronMass            | <i>m<sub>e</sub></i>         | 9.1093837015e-31      | kg
+bohrRadius              | <i>a<sub>0</sub></i>         | 5.29177210544e-11    | m
+classicalElectronRadius | <i>r<sub>e</sub></i>         | 2.8179403205e-15    | m
+electronMass            | <i>m<sub>e</sub></i>         | 9.1093837139e-31      | kg
 fermiCoupling           | <i>G<sub>F</sub></i>         | 1.1663787e-5          | GeV<sup>-2</sup>
-fineStructure           | <i>&alpha;</i>               | 7.2973525693e-3     | -
-hartreeEnergy           | <i>E<abbr>h</abbr> </i>      | 4.3597447222071e-18      | J
-protonMass              | <i>m<sub>p</sub></i>         | 1.67262192369e-27     | kg
-deuteronMass            | <i>m<sub>d</sub></i>         | 3.3435830926e-27      | kg
-neutronMass             | <i>m<sub>n</sub></i>         | 1.6749271613e-27      | kg
-quantumOfCirculation    | <i>h / (2m<sub>e</sub>)</i>  | 3.6369475516e-4     | m<sup>2</sup> &#183; s<sup>-1</sup>
-rydberg                 | <i>R<sub>&infin;</sub></i>   | 10973731.568160     | m<sup>-1</sup>
-thomsonCrossSection     |                              | 6.6524587321e-29     | m<sup>2</sup>
-weakMixingAngle         |                              | 0.22290              | -
+fineStructure           | <i>&alpha;</i>               | 7.2973525643e-3     | -
+hartreeEnergy           | <i>E<abbr>h</abbr> </i>      | 4.3597447222060e-18      | J
+protonMass              | <i>m<sub>p</sub></i>         | 1.67262192595e-27     | kg
+deuteronMass            | <i>m<sub>d</sub></i>         | 3.3435837768e-27      | kg
+neutronMass             | <i>m<sub>n</sub></i>         | 1.67492750056e-27     | kg
+quantumOfCirculation    | <i>h / (2m<sub>e</sub>)</i>  | 3.6369475467e-4     | m<sup>2</sup> &#183; s<sup>-1</sup>
+rydberg                 | <i>R<sub>&infin;</sub></i>   | 10973731.568157     | m<sup>-1</sup>
+thomsonCrossSection     |                              | 6.6524587051e-29     | m<sup>2</sup>
+weakMixingAngle         |                              | 0.22305              | -
 efimovFactor            |                              | 22.7                  | -
 
 
@@ -464,7 +464,7 @@ efimovFactor            |                              | 22.7                  |
 
 Name                | Symbol                       | Value               | Unit
 --------------------|------------------------------|---------------------|--------------------------------------------
-atomicMass          | <i>m<sub>u</sub></i>         | 1.66053906660e-27   | kg
+atomicMass          | <i>m<sub>u</sub></i>         | 1.66053906892e-27   | kg
 avogadro            | <i>N<sub>A</sub></i>         | 6.02214076e23     | mol<sup>-1</sup>
 boltzmann           | <i>k</i>                     | 1.380649e-23     | J &#183; K<sup>-1</sup>
 faraday             | <i>F</i>                     | 96485.33212331001        | C &#183; mol<sup>-1</sup>
@@ -473,7 +473,7 @@ loschmidt           | <i>n<sub>0</sub></i>         | 2.686780111798444e25      |
 gasConstant         | <i>R</i>                     | 8.31446261815324         | J &#183; K<sup>-1</sup> &#183; mol<sup>-1</sup>
 molarPlanckConstant | <i>N<sub>A</sub> &#183; h</i>| 3.990312712893431e-10| J &#183; s &#183; mol<sup>-1</sup>
 molarVolume         | <i>V<sub>m</sub></i>         | 0.022413969545014137     | m<sup>3</sup> &#183; mol<sup>-1</sup>
-sackurTetrode       |                              | -1.16487052358        | -
+sackurTetrode       |                              | -1.16487052149        | -
 secondRadiation     | <i>c<sub>2</sub></i>         | 0.014387768775039337      | m &#183; K
 stefanBoltzmann     | <i>&sigma;</i>               | 5.67037441918443e-8       | W &#183; m<sup>-2</sup> &#183; K<sup>-4</sup>
 wienDisplacement    | <i>b</i>                     | 2.897771955e-3      | m &#183; K
@@ -490,8 +490,8 @@ The value of `sackurTetrode` is at `T = 1 K` and `p = 101.325 kPa`.
 
 Name          | Symbol                       | Value   | Unit
 --------------|------------------------------|---------|-------------------------
-molarMass     | <i>M<sub>u</sub></i>         | 0.99999999965e-3    | kg &#183; mol<sup>-1</sup>
-molarMassC12  | <i>M(<sub>12</sub>C)</i>     | 11.9999999958e-3  | kg &#183; mol<sup>-1</sup>
+molarMass     | <i>M<sub>u</sub></i>         | 1.00000000105e-3    | kg &#183; mol<sup>-1</sup>
+molarMassC12  | <i>M(<sub>12</sub>C)</i>     | 12.0000000126e-3  | kg &#183; mol<sup>-1</sup>
 gravity       | <i>g<sub>n</sub></i>         | 9.80665 | m &#183; s<sup>-2</sup>
 atm           | <i>atm</i>                   | 101325  | Pa
 
@@ -501,7 +501,7 @@ atm           | <i>atm</i>                   | 101325  | Pa
 Name              | Symbol                | Value              | Unit
 ------------------|-----------------------|--------------------|-----
 planckLength      | <i>l<sub>P</sub></i>  | 1.616255e-35     | m
-planckMass        | <i>m<sub>P</sub></i>  | 2.176435e-8       | kg
-planckTime        | <i>t<sub>P</sub></i>  | 5.391245e-44      | s
-planckCharge      | <i>q<sub>P</sub></i>  | 1.87554603778e-18  | C
-planckTemperature | <i>T<sub>P</sub></i>  | 1.416785e+32     | K
+planckMass        | <i>m<sub>P</sub></i>  | 2.176434e-8       | kg
+planckTime        | <i>t<sub>P</sub></i>  | 5.391247e-44      | s
+planckCharge      | <i>q<sub>P</sub></i>  | 1.87554603842e-18  | C
+planckTemperature | <i>T<sub>P</sub></i>  | 1.416784e+32     | K
