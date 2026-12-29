@@ -49,6 +49,13 @@ export const createSimplifyCore = /* #__PURE__ */ factory(name, dependencies, ({
   const node1 = new ConstantNode(1)
   const nodeT = new ConstantNode(true)
   const nodeF = new ConstantNode(false)
+  // Only scalar constants may be swapped to the left of a multiplication;
+  // matrix/array constants do not commute with the other operand.
+  function isScalarConstant (node) {
+    const value = node.value
+    return !Array.isArray(value) && !(value && value.isMatrix)
+  }
+
   // test if a node will always have a boolean value (true/false)
   // not sure if this list is complete
   function isAlwaysBoolean (node) {
@@ -180,10 +187,10 @@ export const createSimplifyCore = /* #__PURE__ */ factory(name, dependencies, ({
       let a1 = _simplifyCore(node.args[1], options)
 
       if (node.op === '+') {
-        if (isConstantNode(a0) && isZero(a0.value)) {
+        if (isConstantNode(a0) && isZero(a0.value) === true) {
           return a1
         }
-        if (isConstantNode(a1) && isZero(a1.value)) {
+        if (isConstantNode(a1) && isZero(a1.value) === true) {
           return a0
         }
         if (isOperatorNode(a1) && a1.isUnary() && a1.op === '-') {
@@ -196,48 +203,48 @@ export const createSimplifyCore = /* #__PURE__ */ factory(name, dependencies, ({
           return _simplifyCore(
             new OperatorNode('+', 'add', [a0, a1.args[0]]), options)
         }
-        if (isConstantNode(a0) && isZero(a0.value)) {
+        if (isConstantNode(a0) && isZero(a0.value) === true) {
           return _simplifyCore(new OperatorNode('-', 'unaryMinus', [a1]))
         }
-        if (isConstantNode(a1) && isZero(a1.value)) {
+        if (isConstantNode(a1) && isZero(a1.value) === true) {
           return a0
         }
         return new OperatorNode(node.op, node.fn, [a0, a1])
       }
       if (node.op === '*') {
         if (isConstantNode(a0)) {
-          if (isZero(a0.value)) {
+          if (isZero(a0.value) === true) {
             return node0
-          } else if (equal(a0.value, 1)) {
+          } else if (equal(a0.value, 1) === true) {
             return a1
           }
         }
         if (isConstantNode(a1)) {
-          if (isZero(a1.value)) {
+          if (isZero(a1.value) === true) {
             return node0
-          } else if (equal(a1.value, 1)) {
+          } else if (equal(a1.value, 1) === true) {
             return a0
           }
-          if (isCommutative(node, context)) {
+          if (isCommutative(node, context) && isScalarConstant(a1)) {
             return new OperatorNode(node.op, node.fn, [a1, a0], node.implicit) // constants on left
           }
         }
         return new OperatorNode(node.op, node.fn, [a0, a1], node.implicit)
       }
       if (node.op === '/') {
-        if (isConstantNode(a0) && isZero(a0.value)) {
+        if (isConstantNode(a0) && isZero(a0.value) === true) {
           return node0
         }
-        if (isConstantNode(a1) && equal(a1.value, 1)) {
+        if (isConstantNode(a1) && equal(a1.value, 1) === true) {
           return a0
         }
         return new OperatorNode(node.op, node.fn, [a0, a1])
       }
       if (node.op === '^') {
         if (isConstantNode(a1)) {
-          if (isZero(a1.value)) {
+          if (isZero(a1.value) === true) {
             return node1
-          } else if (equal(a1.value, 1)) {
+          } else if (equal(a1.value, 1) === true) {
             return a0
           }
         }
