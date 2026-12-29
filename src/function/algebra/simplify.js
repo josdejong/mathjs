@@ -186,6 +186,25 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
     })
   }
 
+  // equal() can return a matrix/array of booleans for matrix constants;
+  // such a result is truthy even when entries differ, so require all true.
+  function allTrue (value) {
+    if (value === true) return true
+    if (Array.isArray(value)) {
+      return value.length > 0 && value.every(allTrue)
+    }
+    if (value && value.isMatrix) return allTrue(value.toArray())
+    return false
+  }
+
+  function constantsEqual (a, b) {
+    try {
+      return allTrue(equal(a, b))
+    } catch (err) {
+      return false
+    }
+  }
+
   // All constants that are allowed in rules
   const SUPPORTED_CONSTANTS = {
     true: true,
@@ -1008,7 +1027,7 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
       }
     } else if (rule instanceof ConstantNode) {
       // Literal constant must match exactly
-      if (!equal(rule.value, node.value)) {
+      if (!constantsEqual(rule.value, node.value)) {
         return []
       }
     } else {
@@ -1031,7 +1050,7 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
    */
   function _exactMatch (p, q) {
     if (p instanceof ConstantNode && q instanceof ConstantNode) {
-      if (!equal(p.value, q.value)) {
+      if (!constantsEqual(p.value, q.value)) {
         return false
       }
     } else if (p instanceof SymbolNode && q instanceof SymbolNode) {
