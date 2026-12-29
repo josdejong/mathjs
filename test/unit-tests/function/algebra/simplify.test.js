@@ -48,6 +48,13 @@ describe('simplify', function () {
     assert.strictEqual(math.simplify(left).evaluate(scope), math.parse(right).evaluate(scope))
   }
 
+  it('should not simplify matrix multiplication to zero (#2614)', function () {
+    const A = math.matrix([[1, 2], [3, 4]])
+    const v = math.matrix([5, 6])
+    const simplified = math.simplify('A * v', { A, v })
+    assert.deepStrictEqual(simplified.evaluate().toArray(), [17, 39])
+  })
+
   describe('wildcard types', function () {
     it('should match constants (\'c\' and \'cl\') correctly', function () {
       // c, cl - ConstantNode
