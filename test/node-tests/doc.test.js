@@ -203,10 +203,9 @@ describe('Testing examples from (jsdoc) comments', function () {
 
   it("should cover all names (but doesn't yet)", function () {
     const documented = new Set(Object.keys(allDocs))
-    // Constants have embedded help and a shared reference page instead of function JSDoc.
+    // collectDocs reads function JSDoc. Constants have embedded help instead.
     for (const [name, doc] of Object.entries(embeddedDocs)) {
-      if (doc.category === 'Constants' && doc.description &&
-          doc.syntax?.includes(doc.name) && doc.examples?.length) {
+      if (typeof math[name] !== 'function' && doc.description && doc.examples?.length) {
         documented.add(name)
       }
     }
