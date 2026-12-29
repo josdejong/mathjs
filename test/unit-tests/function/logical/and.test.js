@@ -154,6 +154,9 @@ describe('and', function () {
     it('should and dense matrix - scalar', function () {
       assert.deepStrictEqual(and(10, matrix([0, 2])), matrix([false, true]))
       assert.deepStrictEqual(and(matrix([0, 2]), 10), matrix([false, true]))
+      assert.deepStrictEqual(and(0, matrix([0, 2])), matrix([0, 0]))
+      assert.deepStrictEqual(and(matrix([0, 2]), 0), matrix([0, 0]))
+      assert.deepStrictEqual(and(0, [0, 2]), [0, 0])
     })
 
     it('should and dense matrix - array', function () {
@@ -175,6 +178,8 @@ describe('and', function () {
     it('should and sparse matrix - scalar', function () {
       assert.deepStrictEqual(and(10, sparse([[0], [2]])), sparse([[false], [true]]))
       assert.deepStrictEqual(and(sparse([[0], [2]]), 10), sparse([[false], [true]]))
+      assert.deepStrictEqual(and(0, sparse([[0], [2]])), sparse([[0], [0]]))
+      assert.deepStrictEqual(and(sparse([[0], [2]]), 0), sparse([[0], [0]]))
     })
 
     it('should and sparse matrix - array', function () {

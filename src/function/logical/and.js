@@ -94,7 +94,7 @@ export const createAnd = /* #__PURE__ */ factory(name, dependencies, ({ typed, m
         // check scalar
         if (not(x)) {
           // return zero matrix
-          return zeros(x.size(), x.storage())
+          return zeros(y.size(), y.storage())
         }
         return matAlgo11xS0s(y, x, self, true)
       }),
@@ -103,7 +103,7 @@ export const createAnd = /* #__PURE__ */ factory(name, dependencies, ({ typed, m
         // check scalar
         if (not(x)) {
           // return zero matrix
-          return zeros(x.size(), x.storage())
+          return zeros(y.size(), y.storage())
         }
         return matAlgo14xDs(y, x, self, true)
       }),
