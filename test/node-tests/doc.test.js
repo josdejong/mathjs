@@ -1,8 +1,9 @@
 import assert from 'node:assert'
+import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { collectDocs } from '../../tools/docgenerator.js'
-import { create, all } from '../../lib/esm/index.js'
+import { create, all, docs as embeddedDocs } from '../../lib/esm/index.js'
 import { valueFromComment, compareWithExpected } from './docExpectations.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -122,130 +123,42 @@ const knownUndocumented = new Set([
   'off',
   'once',
   'emit',
-  'config',
   'expression',
-  'import',
   'create',
   'factory',
   'AccessorNode',
   'ArrayNode',
   'AssignmentNode',
-  'atomicMass',
-  'avogadro',
   'BigNumber',
-  'bignumber',
   'BlockNode',
-  'bohrMagneton',
-  'bohrRadius',
-  'boltzmann',
-  'boolean',
-  'chain',
   'Chain',
-  'classicalElectronRadius',
-  'complex',
   'Complex',
   'ConditionalNode',
-  'conductanceQuantum',
   'ConstantNode',
-  'coulomb',
-  'coulombConstant',
-  'createUnit',
   'DenseMatrix',
-  'deuteronMass',
-  'e',
-  'efimovFactor',
-  'electricConstant',
-  'electronMass',
-  'elementaryCharge',
-  'false',
-  'faraday',
-  'fermiCoupling',
-  'fineStructure',
-  'firstRadiation',
-  'fraction',
   'Fraction',
   'FunctionAssignmentNode',
   'FunctionNode',
-  'gasConstant',
-  'gravitationConstant',
-  'gravity',
-  'hartreeEnergy',
   'Help',
-  'i',
   'ImmutableDenseMatrix',
-  'index',
   'Index',
   'IndexNode',
-  'Infinity',
-  'inverseConductanceQuantum',
-  'klitzing',
-  'LN10',
-  'LN2',
-  'LOG10E',
-  'LOG2E',
-  'loschmidt',
-  'magneticConstant',
-  'magneticFluxQuantum',
-  'matrix',
   'Matrix',
-  'molarMass',
-  'molarMassC12',
-  'molarPlanckConstant',
-  'molarVolume',
-  'NaN',
-  'neutronMass',
   'Node',
-  'nuclearMagneton',
-  'null',
-  'number',
-  'bigint',
   'ObjectNode',
   'OperatorNode',
   'ParenthesisNode',
-  'parse',
   'Parser',
-  'phi',
-  'pi',
-  'planckCharge',
-  'planckConstant',
-  'planckLength',
-  'planckMass',
-  'planckTemperature',
-  'planckTime',
-  'protonMass',
-  'quantumOfCirculation',
   'Range',
   'RangeNode',
-  'reducedPlanckConstant',
   'RelationalNode',
   'replacer',
   'ResultSet',
   'reviver',
-  'rydberg',
-  'SQRT1_2',
-  'SQRT2',
-  'sackurTetrode',
-  'secondRadiation',
   'Spa',
-  'sparse',
   'SparseMatrix',
-  'speedOfLight',
-  'splitUnit',
-  'stefanBoltzmann',
-  'string',
   'SymbolNode',
-  'tau',
-  'thomsonCrossSection',
-  'true',
-  'typed',
-  'Unit',
-  'unit',
-  'E',
-  'PI',
-  'vacuumImpedance',
-  'version',
-  'weakMixingAngle',
-  'wienDisplacement'
+  'Unit'
 ])
 
 // Functions yet to obtain individual History listings:
@@ -290,7 +203,23 @@ describe('Testing examples from (jsdoc) comments', function () {
         name.substr(0, 6) === 'create'
 
   it("should cover all names (but doesn't yet)", function () {
+    const pageNames = new Set()
+    for (const file of ['reference/constants.md', 'datatypes/units.md', 'datatypes/booleans.md']) {
+      const page = fs.readFileSync(path.resolve(__dirname, '../../docs', file), 'utf8')
+        .replace(/<!--[\s\S]*?-->/g, '')
+      // Names appear in inline code or in the first column of the physical constants tables.
+      for (const [, code, cell] of page.matchAll(/`(\w+)`|^(\w+)[ \t]*\|/gm)) {
+        pageNames.add(code ?? cell)
+      }
+    }
+
     const documented = new Set(Object.keys(allDocs))
+    // Without JSDoc, a constant needs both embedded help and a mention on the website.
+    for (const [name, doc] of Object.entries(embeddedDocs)) {
+      if (typeof math[name] !== 'function' && doc.description && doc.examples?.length && pageNames.has(name)) {
+        documented.add(name)
+      }
+    }
     const badUndocumented = allNames.filter(name => {
       return !(documented.has(name) ||
                OKundocumented.has(name) ||
