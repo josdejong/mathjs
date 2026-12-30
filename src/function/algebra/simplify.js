@@ -9,7 +9,7 @@ const name = 'simplify'
 const dependencies = [
   'typed',
   'parse',
-  'equal',
+  'deepEqual',
   'resolve',
   'simplifyConstant',
   'simplifyCore',
@@ -29,7 +29,7 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
   {
     typed,
     parse,
-    equal,
+    deepEqual,
     resolve,
     simplifyConstant,
     simplifyCore,
@@ -184,25 +184,6 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
         ? removeParens(node.content)
         : node
     })
-  }
-
-  // equal() can return a matrix/array of booleans for matrix constants;
-  // such a result is truthy even when entries differ, so require all true.
-  function allTrue (value) {
-    if (value === true) return true
-    if (Array.isArray(value)) {
-      return value.length > 0 && value.every(allTrue)
-    }
-    if (value && value.isMatrix) return allTrue(value.toArray())
-    return false
-  }
-
-  function constantsEqual (a, b) {
-    try {
-      return allTrue(equal(a, b))
-    } catch (err) {
-      return false
-    }
   }
 
   // All constants that are allowed in rules
@@ -1039,6 +1020,14 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
 
     // console.log('_ruleMatch(' + rule.toString() + ', ' + node.toString() + ') found a match')
     return res
+  }
+
+  // deepEqual is the general mathjs facility for a single-boolean
+  // comparison of Array and Matrix values; equal is element-wise and
+  // its Matrix/Array result is truthy even when entries differ
+  // (see issue #2614).
+  function constantsEqual (a, b) {
+    return a === b || (a != null && b != null && deepEqual(a, b))
   }
 
   /**

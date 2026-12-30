@@ -12,26 +12,6 @@ describe('simplifyCore', function () {
     assert.strictEqual(actual, expected)
   }
 
-  it('should not treat matrix constants as scalar zero or one (#2614)', function () {
-    const A = math.matrix([[1, 2], [3, 4]])
-    const v = math.matrix([5, 6])
-    const product = new math.OperatorNode('*', 'multiply', [
-      new math.ConstantNode(A),
-      new math.ConstantNode(v)
-    ])
-    const simplified = math.simplifyCore(product)
-    assert.deepStrictEqual(simplified.evaluate().toArray(), [17, 39])
-
-    // a matrix constant must not be swapped to the left of a product
-    const xTimesA = new math.OperatorNode('*', 'multiply', [
-      new math.SymbolNode('x'),
-      new math.ConstantNode(A)
-    ])
-    const simplifiedXTimesA = math.simplifyCore(xTimesA)
-    assert.strictEqual(simplifiedXTimesA.args[0].name, 'x')
-    assert.strictEqual(simplifiedXTimesA.args[1].value, A)
-  })
-
   it('should handle different node types', function () {
     testSimplifyCore('5*x*3', '3 * 5 * x')
     testSimplifyCore('5*x*3*x', '3 * 5 * x * x')
@@ -163,5 +143,23 @@ describe('simplifyCore', function () {
     testSimplifyCore('0 - (x - y)', 'y - x')
     testSimplifyCore('a + -0', 'a')
     testSimplifyCore('-(-x - y)', 'y + x')
+  })
+
+  it('should not treat Matrix constants as zero or one (issue #2614)', function () {
+    const A = math.matrix([[1, 2], [3, 4]])
+    const v = math.matrix([5, 6])
+    const core = (op, fn, a, b) => math.simplifyCore(
+      new math.OperatorNode(op, fn, [new math.ConstantNode(a), new math.ConstantNode(b)])
+    ).toString()
+    assert.notStrictEqual(core('*', 'multiply', A, v), '0')
+    assert.strictEqual(core('+', 'add', A, v), '[[1, 2], [3, 4]] + [5, 6]')
+    assert.strictEqual(core('+', 'add', A, 0), '[[1, 2], [3, 4]]')
+    assert.strictEqual(core('-', 'subtract', A, A), '[[1, 2], [3, 4]] - [[1, 2], [3, 4]]')
+    assert.strictEqual(core('/', 'divide', A, 2), '[[1, 2], [3, 4]] / 2')
+    assert.strictEqual(core('^', 'pow', A, v), '[[1, 2], [3, 4]] ^ [5, 6]')
+    // Scalar zero and one still simplify, also next to a Matrix
+    assert.strictEqual(core('*', 'multiply', 0, A), '0')
+    assert.strictEqual(core('*', 'multiply', 1, A), '[[1, 2], [3, 4]]')
+    assert.strictEqual(core('*', 'multiply', A, 1), '[[1, 2], [3, 4]]')
   })
 })

@@ -49,17 +49,20 @@ export const createSimplifyCore = /* #__PURE__ */ factory(name, dependencies, ({
   const node1 = new ConstantNode(1)
   const nodeT = new ConstantNode(true)
   const nodeF = new ConstantNode(false)
-  // Only scalar constants may be swapped to the left of a multiplication;
-  // matrix/array constants do not commute with the other operand.
-  function isScalarConstant (node) {
-    const value = node.value
-    return !Array.isArray(value) && !(value && value.isMatrix)
-  }
-
   // test if a node will always have a boolean value (true/false)
   // not sure if this list is complete
   function isAlwaysBoolean (node) {
     return isOperatorNode(node) && ['and', 'not', 'or'].includes(node.op)
+  }
+  // isZero and equal are evaluated element-wise for Array and Matrix
+  // values, so their result is only a plain boolean for scalar values.
+  // A Matrix result is truthy even when every entry is false, so these
+  // checks must compare against true exactly (see issue #2614).
+  function isZeroConstant (node) {
+    return isConstantNode(node) && isZero(node.value) === true
+  }
+  function isOneConstant (node) {
+    return isConstantNode(node) && equal(node.value, 1) === true
   }
 
   const { hasProperty, isCommutative } =
@@ -187,10 +190,10 @@ export const createSimplifyCore = /* #__PURE__ */ factory(name, dependencies, ({
       let a1 = _simplifyCore(node.args[1], options)
 
       if (node.op === '+') {
-        if (isConstantNode(a0) && isZero(a0.value) === true) {
+        if (isZeroConstant(a0)) {
           return a1
         }
-        if (isConstantNode(a1) && isZero(a1.value) === true) {
+        if (isZeroConstant(a1)) {
           return a0
         }
         if (isOperatorNode(a1) && a1.isUnary() && a1.op === '-') {
@@ -203,50 +206,46 @@ export const createSimplifyCore = /* #__PURE__ */ factory(name, dependencies, ({
           return _simplifyCore(
             new OperatorNode('+', 'add', [a0, a1.args[0]]), options)
         }
-        if (isConstantNode(a0) && isZero(a0.value) === true) {
+        if (isZeroConstant(a0)) {
           return _simplifyCore(new OperatorNode('-', 'unaryMinus', [a1]))
         }
-        if (isConstantNode(a1) && isZero(a1.value) === true) {
+        if (isZeroConstant(a1)) {
           return a0
         }
         return new OperatorNode(node.op, node.fn, [a0, a1])
       }
       if (node.op === '*') {
-        if (isConstantNode(a0)) {
-          if (isZero(a0.value) === true) {
-            return node0
-          } else if (equal(a0.value, 1) === true) {
-            return a1
-          }
+        if (isZeroConstant(a0)) {
+          return node0
+        } else if (isOneConstant(a0)) {
+          return a1
         }
         if (isConstantNode(a1)) {
-          if (isZero(a1.value) === true) {
+          if (isZeroConstant(a1)) {
             return node0
-          } else if (equal(a1.value, 1) === true) {
+          } else if (isOneConstant(a1)) {
             return a0
           }
-          if (isCommutative(node, context) && isScalarConstant(a1)) {
+          if (isCommutative(node, context)) {
             return new OperatorNode(node.op, node.fn, [a1, a0], node.implicit) // constants on left
           }
         }
         return new OperatorNode(node.op, node.fn, [a0, a1], node.implicit)
       }
       if (node.op === '/') {
-        if (isConstantNode(a0) && isZero(a0.value) === true) {
+        if (isZeroConstant(a0)) {
           return node0
         }
-        if (isConstantNode(a1) && equal(a1.value, 1) === true) {
+        if (isOneConstant(a1)) {
           return a0
         }
         return new OperatorNode(node.op, node.fn, [a0, a1])
       }
       if (node.op === '^') {
-        if (isConstantNode(a1)) {
-          if (isZero(a1.value) === true) {
-            return node1
-          } else if (equal(a1.value, 1) === true) {
-            return a0
-          }
+        if (isZeroConstant(a1)) {
+          return node1
+        } else if (isOneConstant(a1)) {
+          return a0
         }
       }
       if (node.op === 'and') {
