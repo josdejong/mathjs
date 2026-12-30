@@ -1,4 +1,5 @@
 import assert from 'node:assert'
+import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { collectDocs } from '../../tools/docgenerator.js'
@@ -202,10 +203,20 @@ describe('Testing examples from (jsdoc) comments', function () {
         name.substr(0, 6) === 'create'
 
   it("should cover all names (but doesn't yet)", function () {
+    const pageNames = new Set()
+    for (const file of ['reference/constants.md', 'datatypes/units.md', 'datatypes/booleans.md']) {
+      const page = fs.readFileSync(path.resolve(__dirname, '../../docs', file), 'utf8')
+        .replace(/<!--[\s\S]*?-->/g, '')
+      // Names appear in inline code or in the first column of the physical constants tables.
+      for (const [, code, cell] of page.matchAll(/`(\w+)`|^(\w+)[ \t]*\|/gm)) {
+        pageNames.add(code ?? cell)
+      }
+    }
+
     const documented = new Set(Object.keys(allDocs))
-    // collectDocs reads function JSDoc. Constants have embedded help instead.
+    // Without JSDoc, a constant needs both embedded help and a mention on the website.
     for (const [name, doc] of Object.entries(embeddedDocs)) {
-      if (typeof math[name] !== 'function' && doc.description && doc.examples?.length) {
+      if (typeof math[name] !== 'function' && doc.description && doc.examples?.length && pageNames.has(name)) {
         documented.add(name)
       }
     }
