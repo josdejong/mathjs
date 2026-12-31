@@ -64,6 +64,165 @@ export const createSimplifyCore = /* #__PURE__ */ factory(name, dependencies, ({
   function isOneConstant (node) {
     return isConstantNode(node) && equal(node.value, 1) === true
   }
+  function isZeroValue (value) {
+    try {
+      return isZero(value) === true
+    } catch {
+      return false
+    }
+  }
+  function arrayValueShape (value) {
+    let shape = null
+    let allZero = true
+    for (const entry of value) {
+      const info = Array.isArray(entry)
+        ? arrayValueShape(entry)
+        : { shape: [], allZero: entry === 0 }
+      if (!info) return null
+      if (shape === null) {
+        shape = info.shape
+      } else if (shape.length !== info.shape.length ||
+        shape.some((dim, i) => dim !== info.shape[i])) {
+        return null // ragged
+      }
+      allZero = allZero && info.allZero
+    }
+    return { shape: [value.length, ...(shape || [])], allZero }
+  }
+  // Shape and all-zero status of a node whose shape is known without
+  // evaluating it: an ArrayNode, a ConstantNode holding a scalar, Array
+  // or Matrix, or a zeros(m, n) call with constant dimensions.
+  // Returns null when the shape is not known (or is ragged).
+  function constantShape (node) {
+    if (isArrayNode(node)) {
+      let shape = null
+      let allZero = true
+      for (const item of node.items) {
+        const info = isArrayNode(item)
+          ? constantShape(item)
+          : {
+              shape: [],
+              allZero: isConstantNode(item) && item.value === 0
+            }
+        if (!info) return null
+        if (shape === null) {
+          shape = info.shape
+        } else if (shape.length !== info.shape.length ||
+          shape.some((dim, i) => dim !== info.shape[i])) {
+          return null // ragged
+        }
+        allZero = allZero && info.allZero
+      }
+      return { shape: [node.items.length, ...(shape || [])], allZero }
+    }
+    if (isFunctionNode(node) && node.name === 'zeros' &&
+      node.args.length === 2 &&
+      node.args.every(arg => isConstantNode(arg) &&
+        Number.isInteger(arg.value) && arg.value > 0)) {
+      return { shape: node.args.map(arg => arg.value), allZero: true }
+    }
+    if (!isConstantNode(node)) return null
+    const value = node.value
+    if (Array.isArray(value)) {
+      return arrayValueShape(value)
+    }
+    if (value && typeof value.size === 'function' &&
+      typeof value.forEach === 'function') { // Matrix
+      if (value.isSparseMatrix) return null
+      let allZero = true
+      value.forEach(entry => {
+        // Only plain-number zeros: replacing a BigNumber, Fraction or
+        // Complex zero Matrix with plain zeros would lose its type.
+        if (entry !== 0) allZero = false
+      })
+      return { shape: value.size(), allZero }
+    }
+    if (typeof value === 'number' || typeof value === 'bigint' ||
+      value?.isBigNumber || value?.isFraction || value?.isComplex ||
+      value?.isUnit) {
+      return { shape: [], allZero: isZeroValue(value) }
+    }
+    return null
+  }
+  // A constant zero Matrix (2-D, no zero dimension), if node is one.
+  function zeroMatrix (node) {
+    const info = constantShape(node)
+    return info && info.allZero && info.shape.length === 2 &&
+      info.shape[0] > 0 && info.shape[1] > 0
+      ? info
+      : null
+  }
+  function zerosArray (shape) {
+    return new ArrayNode(Array.from({ length: shape[0] }, () =>
+      shape.length === 1
+        ? new ConstantNode(0)
+        : zerosArray(shape.slice(1))))
+  }
+  function sizeDimension (node, dimension) {
+    return new AccessorNode(
+      new FunctionNode('size', [node.clone()]),
+      new IndexNode([new ConstantNode(dimension)]))
+  }
+  // A product with a constant zero Matrix is a zero Matrix of the
+  // appropriate size (issue #2614), never the scalar 0. When the other
+  // multiplicand has a known shape the result is a concrete zero
+  // Array; when its dimensions are not known the result is a zeros()
+  // call using the sizes of the inputs, assuming it is a Matrix.
+  // Incompatible known dimensions are left alone so that evaluating
+  // the product still reports the dimension mismatch.
+  function zeroMatrixProduct (a0, a1) {
+    const z0 = zeroMatrix(a0)
+    const z1 = z0 ? null : zeroMatrix(a1)
+    if (!z0 && !z1) {
+      // Scalar zero times a known-shape Array or Matrix is likewise
+      // a zero Array of that shape, not the scalar 0.
+      for (const [zero, other] of [[a0, a1], [a1, a0]]) {
+        if (isZeroConstant(zero) && typeof zero.value === 'number') {
+          const info = constantShape(other)
+          if (info && info.shape.length >= 1 && info.shape.length <= 2 &&
+            info.shape.every(dim => dim > 0)) {
+            return zerosArray(info.shape)
+          }
+        }
+      }
+      return null
+    }
+    const zero = z0 || z1
+    const other = z0 ? a1 : a0
+    const zeroFirst = !!z0
+    const info = constantShape(other)
+    if (!info && isConstantNode(other) &&
+      (Array.isArray(other.value) ||
+        (other.value && typeof other.value.size === 'function'))) {
+      return null // known but unsupported (sparse, typed, ragged): leave it
+    }
+    if (!info) {
+      return new FunctionNode('zeros', zeroFirst
+        ? [new ConstantNode(zero.shape[0]), sizeDimension(other, 2)]
+        : [sizeDimension(other, 1), new ConstantNode(zero.shape[1])])
+    }
+    const shape = info.shape
+    if (shape.length === 0) { // scalar times zero Matrix
+      return zerosArray(zero.shape)
+    }
+    if (shape.length === 1) { // Matrix times vector, or vector times Matrix
+      const inner = zeroFirst ? zero.shape[1] : zero.shape[0]
+      return shape[0] === inner
+        ? zerosArray([zeroFirst ? zero.shape[0] : zero.shape[1]])
+        : null
+    }
+    if (shape.length === 2) {
+      const compatible = zeroFirst
+        ? shape[0] === zero.shape[1]
+        : shape[1] === zero.shape[0]
+      return compatible
+        ? zerosArray(zeroFirst
+          ? [zero.shape[0], shape[1]]
+          : [shape[0], zero.shape[1]])
+        : null
+    }
+    return null
+  }
 
   const { hasProperty, isCommutative } =
     createUtil({ FunctionNode, OperatorNode, SymbolNode })
@@ -215,6 +374,10 @@ export const createSimplifyCore = /* #__PURE__ */ factory(name, dependencies, ({
         return new OperatorNode(node.op, node.fn, [a0, a1])
       }
       if (node.op === '*') {
+        const zeroProduct = zeroMatrixProduct(a0, a1)
+        if (zeroProduct) {
+          return zeroProduct
+        }
         if (isZeroConstant(a0)) {
           return node0
         } else if (isOneConstant(a0)) {

@@ -157,9 +157,38 @@ describe('simplifyCore', function () {
     assert.strictEqual(core('-', 'subtract', A, A), '[[1, 2], [3, 4]] - [[1, 2], [3, 4]]')
     assert.strictEqual(core('/', 'divide', A, 2), '[[1, 2], [3, 4]] / 2')
     assert.strictEqual(core('^', 'pow', A, v), '[[1, 2], [3, 4]] ^ [5, 6]')
-    // Scalar zero and one still simplify, also next to a Matrix
-    assert.strictEqual(core('*', 'multiply', 0, A), '0')
+    // Scalar zero times a Matrix is a zero Matrix, not the scalar 0;
+    // scalar one still simplifies next to a Matrix
+    assert.strictEqual(core('*', 'multiply', 0, A), '[[0, 0], [0, 0]]')
+    assert.strictEqual(core('*', 'multiply', A, 0), '[[0, 0], [0, 0]]')
     assert.strictEqual(core('*', 'multiply', 1, A), '[[1, 2], [3, 4]]')
     assert.strictEqual(core('*', 'multiply', A, 1), '[[1, 2], [3, 4]]')
+  })
+
+  it('should simplify a product with a zero Matrix to a zero Matrix (issue #2614)', function () {
+    // Unknown other multiplicand: zeros() using the sizes of the inputs
+    testSimplifyCore('A * [[0, 0], [0, 0]]', 'zeros(size(A)[1], 2)')
+    testSimplifyCore('[[0, 0, 0], [0, 0, 0]] * B', 'zeros(2, size(B)[2])')
+    testSimplifyCore('A * zeros(2, 3)', 'zeros(size(A)[1], 3)')
+    testSimplifyCore('zeros(2, 3) * B', 'zeros(2, size(B)[2])')
+    // Known shapes: a concrete zero Matrix of the appropriate size
+    testSimplifyCore('[[1, 2], [3, 4]] * [[0, 0, 0], [0, 0, 0]]',
+      '[[0, 0, 0], [0, 0, 0]]')
+    testSimplifyCore('[[0, 0], [0, 0]] * [[1, 2, 3], [4, 5, 6]]',
+      '[[0, 0, 0], [0, 0, 0]]')
+    testSimplifyCore('[[x, y], [z, w]] * [[0, 0], [0, 0]]', '[[0, 0], [0, 0]]')
+    testSimplifyCore('[1, 2] * [[0], [0]]', '[0]')
+    testSimplifyCore('[[0, 0]] * [1, 2]', '[0]')
+    testSimplifyCore('2 * [[0, 0]]', '[[0, 0]]')
+    testSimplifyCore('[[0, 0]] * 2', '[[0, 0]]')
+    testSimplifyCore('[[1, 2], [3, 4]] * 0', '[[0, 0], [0, 0]]')
+    testSimplifyCore('0 * [[1, 2], [3, 4]]', '[[0, 0], [0, 0]]')
+    // Incompatible known dimensions keep the product, so evaluating
+    // it still reports the dimension mismatch
+    testSimplifyCore('[[1, 2, 3], [4, 5, 6]] * [[0, 0], [0, 0], [0, 0], [0, 0]]',
+      '[[1, 2, 3], [4, 5, 6]] * [[0, 0], [0, 0], [0, 0], [0, 0]]')
+    // A non-zero Matrix and element-wise multiplication are untouched
+    testSimplifyCore('A * [[0, 0], [0, 1]]', 'A * [[0, 0], [0, 1]]')
+    testSimplifyCore('A .* [[0, 0], [0, 0]]', 'A .* [[0, 0], [0, 0]]')
   })
 })

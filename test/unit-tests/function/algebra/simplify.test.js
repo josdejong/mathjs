@@ -726,4 +726,23 @@ describe('simplify', function () {
     const result = math.simplify(math.parse('A * v'), scope)
     assert.notStrictEqual(result.toString(), '0')
   })
+
+  it('should simplify a product with a zero Matrix to a zero Matrix (issue #2614)', function () {
+    assert.strictEqual(
+      math.simplify('A * [[0, 0], [0, 0]]').toString(),
+      'zeros(size(A)[1], 2)')
+    assert.strictEqual(
+      math.simplify('[[0, 0], [0, 0]] * B').toString(),
+      'zeros(2, size(B)[2])')
+    const scope = {
+      A: math.matrix([[1, 2], [3, 4]]),
+      B: math.matrix([[1, 2, 3], [4, 5, 6]])
+    }
+    assert.strictEqual(
+      math.simplify('A * [[0, 0, 0], [0, 0, 0]]').evaluate(scope).toString(),
+      '[[0, 0, 0], [0, 0, 0]]')
+    assert.strictEqual(
+      math.simplify('[[0, 0], [0, 0]] * B').evaluate(scope).toString(),
+      '[[0, 0, 0], [0, 0, 0]]')
+  })
 })
