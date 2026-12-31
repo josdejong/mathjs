@@ -1217,13 +1217,13 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
 
   /**
    * Test whether a unit is var (volt-ampere reactive) or one of its aliases.
-   * Of the built-in units, only var is defined with value Complex.I, and its
-   * aliases are shallow copies that share this same object.
+   * var is the imaginary unit of power. It is recognized by its definition rather
+   * than by name, since aliases are copies with the same definition but another name.
    * @param {Object} unit An entry of UNITS
    * @return {boolean}
    */
   function isVarUnit (unit) {
-    return unit.value === Complex.I
+    return unit.base === BASE_UNITS.POWER && unit.value === Complex.I
   }
 
   /**
