@@ -805,6 +805,20 @@ describe('Unit', function () {
       }
     })
 
+    it('should respect the units passed to toBest for all spellings of var', function () {
+      for (const name of ['var', 'VAR', 'Var', 'VAr']) {
+        assert.strictEqual(math.evaluate(`toBest(4000000 ${name}, [${name}, k${name}])`).format(), '(4000) kvar')
+        assert.strictEqual(math.evaluate(`toBest(4 ${name}, [k${name}])`).format(), '(0.004) kvar')
+      }
+    })
+
+    it('should still format aliases of var after deleting var', function () {
+      const math2 = math.create()
+      math2.Unit.deleteUnit('var')
+      assert.strictEqual(math2.evaluate('4 VAR').format(), '(4) var')
+      assert.strictEqual(math2.evaluate('4000i VA').format(), '(4) kvar')
+    })
+
     it('should not treat user-defined units as var when overriding var or an alias', function () {
       const math2 = math.create()
       math2.createUnit('VAR', '5 W', { override: true })
@@ -815,6 +829,8 @@ describe('Unit', function () {
       const math3 = math.create()
       math3.createUnit('var', '1 W', { override: true })
       assert.strictEqual(math3.evaluate('4 var').format(), '4 var')
+      assert.strictEqual(math3.evaluate('4 VAR').format(), '(4) var')
+      assert.strictEqual(math3.evaluate('4000i VA').format(), '(4) kvar')
       assert.strictEqual(math3.evaluate('2 m').format(), '2 m')
       assert.strictEqual(math3.evaluate('abs(-2 m)').format(), '2 m')
     })

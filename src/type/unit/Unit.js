@@ -1239,8 +1239,12 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
     for (const i in simp.units) {
       if (hasOwnProperty(simp.units, i)) {
         if (simp.units[i].unit) {
-          if (simp.units[i].unit.name === 'VA' || isVarUnit(simp.units[i].unit)) {
-            simp.units[i].unit = isImaginary ? UNITS.var : UNITS.VA
+          const unit = simp.units[i].unit
+          if (unit.name === 'VA' && isImaginary) {
+            simp.units[i].unit = VAR_UNIT
+          } else if (isVarUnit(unit)) {
+            // Only rename aliases, keeping their prefixes: toBest may have restricted those
+            simp.units[i].unit = isImaginary ? { ...unit, name: 'var' } : UNITS.VA
           }
         }
       }
@@ -2808,6 +2812,9 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
       offset: 0
     }
   }
+
+  // The built-in var, also when a user overrides or deletes UNITS.var
+  const VAR_UNIT = UNITS.var
 
   // aliases (formerly plurals)
   // note that ALIASES is only used at creation to create more entries in UNITS by copying the aliased units
