@@ -329,7 +329,7 @@ Amount of substance | mole (mol)
 Luminous intensity  | candela (cd)
 Force               | newton (N), dyne (dyn), poundforce (lbf), kip
 Energy              | joule (J), erg, Wh, BTU, electronvolt (eV)
-Power               | watt (W), hp
+Power               | watt (W), hp, volt-ampere (VA), volt-ampere reactive (var, VAR, Var, VAr)
 Pressure            | Pa, psi, atm, torr, bar, mmHg, mmH2O, cmH2O
 Electricity and magnetism | ampere (A), ampere-hour (Ah), coulomb (C), watt (W), volt (V), ohm, farad (F), weber (Wb), tesla (T), henry (H), siemens (S), electronvolt (eV)
 Binary              | bits (b), bytes (B)

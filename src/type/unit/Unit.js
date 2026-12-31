@@ -816,7 +816,7 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
     }
 
     for (const i in ret.units) {
-      if (ret.units[i].unit.name === 'VA' || ret.units[i].unit.name === 'var') {
+      if (ret.units[i].unit.name === 'VA' || isVarUnit(ret.units[i].unit)) {
         ret.units[i].unit = UNITS.W
       }
     }
@@ -1199,8 +1199,8 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
       ? unit.clone()
       : unit.simplify()
 
-    // Apply some custom logic for handling VA and VAR. The goal is to express the value of the unit as a real value, if possible. Otherwise, use a real-valued unit instead of a complex-valued one.
-    handleVAandVARUnits(simp)
+    // Apply some custom logic for handling VA and var. The goal is to express the value of the unit as a real value, if possible. Otherwise, use a real-valued unit instead of a complex-valued one.
+    handleVAandVarUnits(simp)
     // Now apply the best prefix
     // Units must have only one unit and not have the fixPrefix flag set
     applyBestPrefixIfNeeded(simp, options.offset)
@@ -1216,10 +1216,21 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
   }
 
   /**
-   * Helper to handle VA and VAR units
+   * Test whether a unit is var (volt-ampere reactive) or one of its aliases.
+   * Of the built-in units, only var is defined with value Complex.I, and its
+   * aliases are shallow copies that share this same object.
+   * @param {Object} unit An entry of UNITS
+   * @return {boolean}
+   */
+  function isVarUnit (unit) {
+    return unit.value === Complex.I
+  }
+
+  /**
+   * Helper to handle VA and var units. Aliases of var are formatted as var.
    * @param {Unit} simp The unit to be normalized
    */
-  function handleVAandVARUnits (simp) {
+  function handleVAandVarUnits (simp) {
     let isImaginary = false
     if (typeof (simp.value) !== 'undefined' && simp.value !== null && isComplex(simp.value)) {
       // TODO: Make this better, for example, use relative magnitude of re and im rather than absolute
@@ -1228,10 +1239,8 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
     for (const i in simp.units) {
       if (hasOwnProperty(simp.units, i)) {
         if (simp.units[i].unit) {
-          if (simp.units[i].unit.name === 'VA' && isImaginary) {
-            simp.units[i].unit = UNITS.var
-          } else if (simp.units[i].unit.name === 'var' && !isImaginary) {
-            simp.units[i].unit = UNITS.VA
+          if (simp.units[i].unit.name === 'VA' || isVarUnit(simp.units[i].unit)) {
+            simp.units[i].unit = isImaginary ? UNITS.var : UNITS.VA
           }
         }
       }
@@ -2898,6 +2907,8 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
     watts: 'watt',
     joules: 'joule',
     VAR: 'var',
+    Var: 'var',
+    VAr: 'var',
 
     amperes: 'ampere',
     amps: 'ampere',
