@@ -1631,6 +1631,9 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
     ANGLE: {
       dimensions: [0, 0, 0, 0, 0, 0, 0, 1, 0]
     },
+    ANGULAR_VELOCITY: {
+      dimensions: [0, 0, -1, 0, 0, 0, 0, 1, 0]
+    },
     BIT: {
       dimensions: [0, 0, 0, 0, 0, 0, 0, 0, 1]
     }
@@ -2248,14 +2251,6 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
       offset: 0,
       reciprocal: true
     },
-    rpm: {
-      name: 'rpm',
-      base: BASE_UNITS.FREQUENCY,
-      prefixes: PREFIXES.NONE,
-      value: 1 / 60,
-      offset: 0,
-      reciprocal: true
-    },
 
     // Angle
     rad: {
@@ -2322,6 +2317,16 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
     arcmin: {
       name: 'arcmin',
       base: BASE_UNITS.ANGLE,
+      prefixes: PREFIXES.NONE,
+      value: null, // will be filled in by calculateAngleValues()
+      offset: 0
+    },
+
+    // Angular velocity
+    // rpm = cycle / minute = (2*pi) rad / (60 s)
+    rpm: {
+      name: 'rpm',
+      base: BASE_UNITS.ANGULAR_VELOCITY,
       prefixes: PREFIXES.NONE,
       value: null, // will be filled in by calculateAngleValues()
       offset: 0
@@ -2897,6 +2902,8 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
     degrees: 'degree',
     gradians: 'gradian',
     cycles: 'cycle',
+    revolution: 'cycle',
+    revolutions: 'cycle',
     arcsecond: 'arcsec',
     arcseconds: 'arcsec',
     arcminute: 'arcmin',
@@ -2936,6 +2943,7 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
       UNITS.cycle.value = pi.times(2) // 2 * pi
       UNITS.arcsec.value = pi.div(648000) // 2 * pi / 360 / 3600
       UNITS.arcmin.value = pi.div(10800) // 2 * pi / 360 / 60
+      UNITS.rpm.value = pi.div(30) // 2 * pi / 60
     } else { // number
       UNITS.rad.value = 1
       UNITS.deg.value = Math.PI / 180 // 2 * pi / 360
@@ -2943,6 +2951,7 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
       UNITS.cycle.value = Math.PI * 2 // 2 * pi
       UNITS.arcsec.value = Math.PI / 648000 // 2 * pi / 360 / 3600
       UNITS.arcmin.value = Math.PI / 10800 // 2 * pi / 360 / 60
+      UNITS.rpm.value = Math.PI / 30 // 2 * pi / 60
     }
 
     // copy to the full names of the angles

@@ -1287,6 +1287,40 @@ describe('Unit', function () {
       assert.strictEqual(new Unit(1, 'gradians').to('rad').equals(new Unit(Math.PI / 200, 'rad')), true)
     })
 
+    it('should support revolution as an alias of cycle', function () {
+      assert.strictEqual(new Unit(1, 'revolution').equals(new Unit(1, 'cycle')), true)
+      assert.strictEqual(new Unit(2, 'revolutions').equals(new Unit(2, 'cycles')), true)
+      approxEqual(new Unit(1, 'revolution').toNumber('deg'), 360)
+      assert.strictEqual(new Unit(2, 'revolutions').toString(), '2 revolutions')
+    })
+
+    it('should support rpm as a unit of angular velocity', function () {
+      approxEqual(new Unit(1, 'rpm').toNumber('rad/s'), 2 * Math.PI / 60)
+      approxEqual(new Unit(60, 'rpm').toNumber('cycle/s'), 1)
+      approxEqual(new Unit(1, 'rpm').toNumber('revolution/minute'), 1)
+      approxEqual(new Unit(1, 'rpm').toNumber('deg/s'), 6)
+      approxEqual(new Unit(Math.PI, 'rad/s').toNumber('rpm'), 30)
+      approxEqual(math.evaluate('1500 rpm * 2 minute').toNumber('revolutions'), 3000)
+      assert.strictEqual(new Unit(3000, 'rpm').format(14), '3000 rpm')
+      assert.strictEqual(new Unit(1, 'rpm').hasBase(Unit.BASE_UNITS.ANGULAR_VELOCITY), true)
+    })
+
+    it('should not treat rpm as a frequency', function () {
+      assert.strictEqual(new Unit(1, 'rpm').equalBase(new Unit(1, 'Hz')), false)
+      assert.throws(function () { new Unit(60, 'rpm').to('Hz') }, /Units do not match/)
+    })
+
+    it('should calculate rpm with BigNumber precision, also after changing the config', function () {
+      const bigmath = math.create({ number: 'BigNumber', precision: 64 })
+      const expected = bigmath.evaluate('pi / 30').toString()
+      assert.strictEqual(bigmath.evaluate('1 rpm').toNumeric('rad/s').toString(), expected)
+
+      const math2 = math.create()
+      approxEqual(math2.evaluate('1 rpm').toNumber('rad/s'), Math.PI / 30) // make sure Unit is created before changing the config
+      math2.config({ number: 'BigNumber', precision: 64 })
+      assert.strictEqual(math2.evaluate('1 rpm').toNumeric('rad/s').toString(), expected)
+    })
+
     it('should have correct long/short prefixes', function () {
       assert.strictEqual(new Unit(20000, 'rad').toString(), '20 krad')
       assert.strictEqual(new Unit(20000, 'radian').toString(), '20 kiloradian')
