@@ -15,6 +15,44 @@ describe('median', function () {
     assert.strictEqual(median(0, 0, 0, 0), 0)
   })
 
+  it('should not overflow when averaging large finite numbers', function () {
+    assert.strictEqual(median(1e308, 1e308), 1e308)
+    assert.strictEqual(median(1e308, 1.5e308), 1.25e308)
+    assert.strictEqual(median([Number.MAX_VALUE, Number.MAX_VALUE]), Number.MAX_VALUE)
+    assert.strictEqual(median(new DenseMatrix([Number.MAX_VALUE, 0, Number.MAX_VALUE, Number.MAX_VALUE])), Number.MAX_VALUE)
+  })
+
+  it('should not overflow when averaging large negative finite numbers', function () {
+    assert.strictEqual(median(-1e308, -1e308), -1e308)
+    assert.strictEqual(median(-1e308, -1.5e308), -1.25e308)
+    assert.strictEqual(median([-Number.MAX_VALUE, -Number.MAX_VALUE]), -Number.MAX_VALUE)
+  })
+
+  it('should not overflow when averaging large opposite-sign finite numbers', function () {
+    assert.strictEqual(median(-1e308, 1e308), 0)
+    assert.strictEqual(median(-Number.MAX_VALUE, Number.MAX_VALUE), 0)
+    assert.strictEqual(median(Number.MAX_VALUE, -Number.MAX_VALUE), 0)
+  })
+
+  it('should handle sums at the overflow boundary', function () {
+    const max = Number.MAX_VALUE
+    assert.strictEqual(median(max, 2 ** 969), max / 2)
+    assert.strictEqual(median(max, 2 ** 970), 2 ** 1023)
+  })
+
+  it('should preserve subnormal averages', function () {
+    assert.strictEqual(median(Number.MIN_VALUE, Number.MIN_VALUE), Number.MIN_VALUE)
+    assert.strictEqual(median(-Number.MIN_VALUE, -Number.MIN_VALUE), -Number.MIN_VALUE)
+  })
+
+  it('should preserve infinite middle values', function () {
+    assert.strictEqual(median(1e308, Infinity), Infinity)
+    assert.strictEqual(median(-1e308, -Infinity), -Infinity)
+    assert.strictEqual(median(Infinity, Infinity), Infinity)
+    assert.strictEqual(median(-Infinity, -Infinity), -Infinity)
+    assert(Number.isNaN(median(-Infinity, Infinity)))
+  })
+
   it('should return the median of an odd number of numbers', function () {
     assert.strictEqual(median(0), 0)
     assert.strictEqual(median(5), 5)

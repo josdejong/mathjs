@@ -35,8 +35,15 @@ export const createMedian = /* #__PURE__ */ factory(name, dependencies, ({ typed
           }
         }
 
-        // divide a bigint sum by a bigint, so it is not converted to number
+        if (Number.isFinite(left) && Number.isFinite(right)) {
+          // Avoid intermediate overflow while preserving subnormal averages
+          // and skipping typed re-dispatch for finite number pairs.
+          const sum = left + right
+          return Number.isFinite(sum) ? sum / 2 : left / 2 + right / 2
+        }
+
         const sum = add(left, right)
+        // divide a bigint sum by a bigint, so it is not converted to number
         return divide(sum, typeof sum === 'bigint' ? 2n : 2)
       } else {
         // odd: return the middle value

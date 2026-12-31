@@ -12,6 +12,17 @@ describe('mad', function () {
     assert.strictEqual(mad(1, 10, 20, 30), 9.5)
   })
 
+  it('should return zero for large finite constant samples', function () {
+    assert.strictEqual(mad([1e308, 1e308]), 0)
+    assert.strictEqual(mad([-1e308, -1e308]), 0)
+    assert.strictEqual(mad(new DenseMatrix([Number.MAX_VALUE, Number.MAX_VALUE])), 0)
+  })
+
+  it('should handle opposite extreme finite values', function () {
+    const max = Number.MAX_VALUE
+    assert.strictEqual(mad([-max, max]), max)
+  })
+
   it('should return the median absolute deviation of big numbers', function () {
     assert.deepStrictEqual(mad(new BigNumber(4), new BigNumber(6), new BigNumber(8)),
       new BigNumber(2))
