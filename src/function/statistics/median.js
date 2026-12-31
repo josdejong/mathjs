@@ -35,12 +35,14 @@ export const createMedian = /* #__PURE__ */ factory(name, dependencies, ({ typed
           }
         }
 
-        const sum = add(left, right)
-        if ((sum === Infinity || sum === -Infinity) && Number.isFinite(left) && Number.isFinite(right)) {
-          // Halve first only on overflow, so subnormal averages are preserved.
-          return add(divide(left, 2), divide(right, 2))
+        if (Number.isFinite(left) && Number.isFinite(right)) {
+          // Avoid intermediate overflow while preserving subnormal averages
+          // and skipping typed re-dispatch for finite number pairs.
+          const sum = left + right
+          return Number.isFinite(sum) ? sum / 2 : left / 2 + right / 2
         }
 
+        const sum = add(left, right)
         // divide a bigint sum by a bigint, so it is not converted to number
         return divide(sum, typeof sum === 'bigint' ? 2n : 2)
       } else {

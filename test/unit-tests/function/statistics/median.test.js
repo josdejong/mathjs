@@ -28,6 +28,12 @@ describe('median', function () {
     assert.strictEqual(median([-Number.MAX_VALUE, -Number.MAX_VALUE]), -Number.MAX_VALUE)
   })
 
+  it('should not overflow when averaging large opposite-sign finite numbers', function () {
+    assert.strictEqual(median(-1e308, 1e308), 0)
+    assert.strictEqual(median(-Number.MAX_VALUE, Number.MAX_VALUE), 0)
+    assert.strictEqual(median(Number.MAX_VALUE, -Number.MAX_VALUE), 0)
+  })
+
   it('should preserve subnormal averages', function () {
     assert.strictEqual(median(Number.MIN_VALUE, Number.MIN_VALUE), Number.MIN_VALUE)
     assert.strictEqual(median(-Number.MIN_VALUE, -Number.MIN_VALUE), -Number.MIN_VALUE)
