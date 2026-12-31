@@ -34,6 +34,12 @@ describe('median', function () {
     assert.strictEqual(median(Number.MAX_VALUE, -Number.MAX_VALUE), 0)
   })
 
+  it('should handle sums at the overflow boundary', function () {
+    const max = Number.MAX_VALUE
+    assert.strictEqual(median(max, 2 ** 969), max / 2)
+    assert.strictEqual(median(max, 2 ** 970), 2 ** 1023)
+  })
+
   it('should preserve subnormal averages', function () {
     assert.strictEqual(median(Number.MIN_VALUE, Number.MIN_VALUE), Number.MIN_VALUE)
     assert.strictEqual(median(-Number.MIN_VALUE, -Number.MIN_VALUE), -Number.MIN_VALUE)
