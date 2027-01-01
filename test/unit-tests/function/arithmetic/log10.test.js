@@ -96,6 +96,8 @@ describe('log10', function () {
     approxDeepEqual(log10(-100n), log10(-100))
     approxDeepEqual(log10(-100n), complex(2, Math.PI / Math.LN10))
     assert(isNaN(mathPredictable.log10(-100n)))
+    assert.strictEqual(log10(0n), -Infinity)
+    assert.strictEqual(mathPredictable.log10(0n), -Infinity)
   })
 
   it('should throw an error when used on a unit', function () {
