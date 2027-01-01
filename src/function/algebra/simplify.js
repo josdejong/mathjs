@@ -661,21 +661,21 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
 
     // Try to match a rule against this node
     let repl = rule.r
-    let matches = _ruleMatch(rule.l, res, mergedContext)[0]
+    let matches = _ruleMatch(rule.l, res, mergedContext, false, null, true)[0]
 
     // If the rule is associative operator, we can try matching it while allowing additional terms.
     // This allows us to match rules like 'n+n' to the expression '(1+x)+x' or even 'x+1+x' if the operator is commutative.
     if (!matches && rule.expanded) {
       repl = rule.expanded.r
-      matches = _ruleMatch(rule.expanded.l, res, mergedContext)[0]
+      matches = _ruleMatch(rule.expanded.l, res, mergedContext, false, null, true)[0]
     }
     // Additional, non-commutative context expansion-rules
     if (!matches && rule.expandedNC1) {
       repl = rule.expandedNC1.r
-      matches = _ruleMatch(rule.expandedNC1.l, res, mergedContext)[0]
+      matches = _ruleMatch(rule.expandedNC1.l, res, mergedContext, false, null, true)[0]
       if (!matches) { // Existence of NC1 implies NC2
         repl = rule.expandedNC2.r
-        matches = _ruleMatch(rule.expandedNC2.l, res, mergedContext)[0]
+        matches = _ruleMatch(rule.expandedNC2.l, res, mergedContext, false, null, true)[0]
       }
     }
 
@@ -710,121 +710,73 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
     return res
   }
 
-  /**
-   * Get (binary) combinations of a flattened binary node
-   * e.g. +(node1, node2, node3) -> [
-   *        +(node1,  +(node2, node3)),
-   *        +(node2,  +(node1, node3)),
-   *        +(node3,  +(node1, node2))]
-   *
-   */
-  function getSplits (node, context) {
-    const res = []
-    let right, rightArgs
-    const makeNode = createMakeNodeFunction(node)
-    if (isCommutative(node, context)) {
-      for (let i = 0; i < node.args.length; i++) {
-        rightArgs = node.args.slice(0)
-        rightArgs.splice(i, 1)
-        right = (rightArgs.length === 1) ? rightArgs[0] : makeNode(rightArgs)
-        res.push(makeNode([node.args[i], right]))
-      }
-    } else {
-      // Keep order, but try all parenthesizations
-      for (let i = 1; i < node.args.length; i++) {
-        let left = node.args[0]
-        if (i > 1) {
-          left = makeNode(node.args.slice(0, i))
-        }
-        rightArgs = node.args.slice(i)
-        right = (rightArgs.length === 1) ? rightArgs[0] : makeNode(rightArgs)
-        res.push(makeNode([left, right]))
-      }
-    }
-    return res
-  }
-
-  /**
-   * Returns the set union of two match-placeholders or null if there is a conflict.
-   */
-  function mergeMatch (match1, match2) {
-    const res = { placeholders: {} }
-
-    // Some matches may not have placeholders; this is OK
-    if (!match1.placeholders && !match2.placeholders) {
-      return res
-    } else if (!match1.placeholders) {
-      return match2
-    } else if (!match2.placeholders) {
-      return match1
-    }
-
-    // Placeholders with the same key must match exactly
-    for (const key in match1.placeholders) {
-      if (hasOwnProperty(match1.placeholders, key)) {
-        res.placeholders[key] = match1.placeholders[key]
-
-        if (hasOwnProperty(match2.placeholders, key)) {
-          if (!_exactMatch(match1.placeholders[key], match2.placeholders[key])) {
-            return null
+  function _hasSameOpInBound (bound, node) {
+    if (!bound) return false
+    const isOp = node instanceof OperatorNode
+    for (const key in bound) {
+      if (hasOwnProperty(bound, key)) {
+        const val = bound[key]
+        if (isOp) {
+          if (val instanceof OperatorNode && val.op === node.op && val.fn === node.fn) {
+            return true
           }
+        } else if (val instanceof FunctionNode && val.name === node.name) {
+          return true
         }
       }
     }
-
-    for (const key in match2.placeholders) {
-      if (hasOwnProperty(match2.placeholders, key)) {
-        res.placeholders[key] = match2.placeholders[key]
-      }
-    }
-
-    return res
+    return false
   }
 
-  /**
-   * Combine two lists of matches by applying mergeMatch to the cartesian product of two lists of matches.
-   * Each list represents matches found in one child of a node.
-   */
-  function combineChildMatches (list1, list2) {
-    const res = []
-
-    if (list1.length === 0 || list2.length === 0) {
-      return res
+  function _dedupeMatches (matches) {
+    if (matches.length <= 1) {
+      return matches
     }
-
-    let merged
-    for (let i1 = 0; i1 < list1.length; i1++) {
-      for (let i2 = 0; i2 < list2.length; i2++) {
-        merged = mergeMatch(list1[i1], list2[i2])
-        if (merged) {
-          res.push(merged)
-        }
-      }
-    }
-    return res
-  }
-
-  /**
-   * Combine multiple lists of matches by applying mergeMatch to the cartesian product of two lists of matches.
-   * Each list represents matches found in one child of a node.
-   * Returns a list of unique matches.
-   */
-  function mergeChildMatches (childMatches) {
-    if (childMatches.length === 0) {
-      return childMatches
-    }
-
-    const sets = childMatches.reduce(combineChildMatches)
     const uniqueSets = []
     const unique = {}
-    for (let i = 0; i < sets.length; i++) {
-      const s = JSON.stringify(sets[i], replacer)
+    for (let i = 0; i < matches.length; i++) {
+      const s = JSON.stringify(matches[i], replacer)
       if (!unique[s]) {
         unique[s] = true
-        uniqueSets.push(sets[i])
+        uniqueSets.push(matches[i])
       }
     }
     return uniqueSets
+  }
+
+  function _matchArgs (ruleArgs, nodeArgs, context, bound, firstOnly) {
+    let matches = [{ placeholders: bound || {} }]
+    for (let i = 0; i < ruleArgs.length; i++) {
+      const nextMatches = []
+      const childFirstOnly = firstOnly && i === ruleArgs.length - 1
+      for (let m = 0; m < matches.length; m++) {
+        const childRes = _ruleMatch(
+          ruleArgs[i], nodeArgs[i], context, false, matches[m].placeholders, childFirstOnly
+        )
+        if (childRes.length > 0) {
+          if (childFirstOnly) {
+            return [childRes[0]]
+          }
+          for (let k = 0; k < childRes.length; k++) {
+            nextMatches.push(childRes[k])
+          }
+        }
+      }
+      if (nextMatches.length === 0) {
+        return []
+      }
+      matches = nextMatches
+    }
+    return _dedupeMatches(matches)
+  }
+
+  function _bindPlaceholder (bound, name, node) {
+    if (bound && hasOwnProperty(bound, name)) {
+      return _exactMatch(bound[name], node) ? [{ placeholders: bound }] : []
+    }
+    const placeholders = bound ? Object.assign({}, bound) : {}
+    placeholders[name] = node
+    return [{ placeholders }]
   }
 
   /**
@@ -836,16 +788,12 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
    * @param {Boolean} isSplit -- whether we are in process of splitting an
    *                    n-ary operator node into possible binary combinations.
    *                    Defaults to false.
-   * @return {Object} Information about the match, if it exists.
+   * @param {Object | null} bound -- placeholder bindings already established by
+   *                    earlier siblings, used to prune mismatched branches early.
+   * @param {Boolean} firstOnly -- when true, stop after finding the first valid match.
+   * @return {Array<Object>} Information about the match(es), if any exist.
    */
-  function _ruleMatch (rule, node, context, isSplit) {
-    //    console.log('Entering _ruleMatch(' + JSON.stringify(rule) + ', ' + JSON.stringify(node) + ')')
-    //    console.log('rule = ' + rule)
-    //    console.log('node = ' + node)
-
-    //    console.log('Entering _ruleMatch(', rule.toString({parenthesis:'all'}), ', ', node.toString({parenthesis:'all'}), ', ', context, ')')
-    let res = [{ placeholders: {} }]
-
+  function _ruleMatch (rule, node, context, isSplit, bound, firstOnly) {
     if ((rule instanceof OperatorNode && node instanceof OperatorNode) ||
       (rule instanceof FunctionNode && node instanceof FunctionNode)) {
       // If the rule is an OperatorNode or a FunctionNode, then node must match exactly
@@ -866,48 +814,75 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
           isSplit) {
         // Expect non-associative operators to match exactly,
         // except in any order if operator is commutative
-        let childMatches = []
-        for (let i = 0; i < rule.args.length; i++) {
-          const childMatch = _ruleMatch(rule.args[i], node.args[i], context)
-          if (childMatch.length === 0) {
-            // Child did not match, so stop searching immediately
-            break
-          }
-          // The child matched, so add the information returned from the child to our result
-          childMatches.push(childMatch)
+        const forward = _matchArgs(rule.args, node.args, context, bound, firstOnly)
+        if (forward.length > 0) {
+          return forward
         }
-        if (childMatches.length !== rule.args.length) {
-          if (!isCommutative(node, context) || // exact match in order needed
-              rule.args.length === 1) { // nothing to commute
-            return []
-          }
-          if (rule.args.length > 2) {
-            /* Need to generate all permutations and try them.
-             * It's a bit complicated, and unlikely to come up since there
-             * are very few ternary or higher operators. So punt for now.
-             */
-            throw new Error('permuting >2 commutative non-associative rule arguments not yet implemented')
-          }
-          /* Exactly two arguments, try them reversed */
-          const leftMatch = _ruleMatch(rule.args[0], node.args[1], context)
-          if (leftMatch.length === 0) {
-            return []
-          }
-          const rightMatch = _ruleMatch(rule.args[1], node.args[0], context)
-          if (rightMatch.length === 0) {
-            return []
-          }
-          childMatches = [leftMatch, rightMatch]
+        if (!isCommutative(node, context) || // exact match in order needed
+            rule.args.length === 1) { // nothing to commute
+          return []
         }
-        res = mergeChildMatches(childMatches)
+        if (rule.args.length > 2) {
+          /* Need to generate all permutations and try them.
+           * It's a bit complicated, and unlikely to come up since there
+           * are very few ternary or higher operators. So punt for now.
+           */
+          throw new Error('permuting >2 commutative non-associative rule arguments not yet implemented')
+        }
+        /* Exactly two arguments, try them reversed */
+        return _matchArgs(rule.args, [node.args[1], node.args[0]], context, bound, firstOnly)
       } else if (node.args.length >= 2 && rule.args.length === 2) { // node is flattened, rule is not
         // Associative operators/functions can be split in different ways so we check if the rule
-        // matches for each of them and return their union.
-        const splits = getSplits(node, context)
-        let splitMatches = []
-        for (let i = 0; i < splits.length; i++) {
-          const matchSet = _ruleMatch(rule, splits[i], context, true) // recursing at the same tree depth here
-          splitMatches = splitMatches.concat(matchSet)
+        // matches for each of them lazily, returning immediately when firstOnly is set.
+        const makeNode = createMakeNodeFunction(node)
+        const splitMatches = []
+        if (isCommutative(node, context)) {
+          const skipDuplicates = !_hasSameOpInBound(bound, node)
+          const seen = skipDuplicates ? [] : null
+          for (let i = 0; i < node.args.length; i++) {
+            const arg = node.args[i]
+            if (seen) {
+              let duplicate = false
+              for (let j = 0; j < seen.length; j++) {
+                if (_exactMatch(seen[j], arg)) {
+                  duplicate = true
+                  break
+                }
+              }
+              if (duplicate) continue
+              seen.push(arg)
+            }
+            const rightArgs = node.args.slice(0)
+            rightArgs.splice(i, 1)
+            const right = (rightArgs.length === 1) ? rightArgs[0] : makeNode(rightArgs)
+            const splitNode = makeNode([arg, right])
+            const matchSet = _ruleMatch(rule, splitNode, context, true, bound, firstOnly)
+            if (matchSet.length > 0) {
+              if (firstOnly) {
+                return [matchSet[0]]
+              }
+              for (let k = 0; k < matchSet.length; k++) {
+                splitMatches.push(matchSet[k])
+              }
+            }
+          }
+        } else {
+          // Keep order, but try all parenthesizations
+          for (let i = 1; i < node.args.length; i++) {
+            const left = (i > 1) ? makeNode(node.args.slice(0, i)) : node.args[0]
+            const rightArgs = node.args.slice(i)
+            const right = (rightArgs.length === 1) ? rightArgs[0] : makeNode(rightArgs)
+            const splitNode = makeNode([left, right])
+            const matchSet = _ruleMatch(rule, splitNode, context, true, bound, firstOnly)
+            if (matchSet.length > 0) {
+              if (firstOnly) {
+                return [matchSet[0]]
+              }
+              for (let k = 0; k < matchSet.length; k++) {
+                splitMatches.push(matchSet[k])
+              }
+            }
+          }
         }
         return splitMatches
       } else if (rule.args.length > 2) {
@@ -928,80 +903,36 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
         if (rule.name !== node.name) {
           return []
         }
+        return [{ placeholders: bound || {} }]
       } else {
         // wildcards are composed of up to two alphabetic or underscore characters
         switch (rule.name[1] >= 'a' && rule.name[1] <= 'z' ? rule.name.substring(0, 2) : rule.name[0]) {
           case 'n':
           case '_p':
             // rule matches _anything_, so assign this node to the rule.name placeholder
-            // Assign node to the rule.name placeholder.
-            // Our parent will check for matches among placeholders.
-            res[0].placeholders[rule.name] = node
-            break
+            return _bindPlaceholder(bound, rule.name, node)
           case 'c':
           case 'cl':
             // rule matches a ConstantNode
-            if (isConstantNode(node)) {
-              res[0].placeholders[rule.name] = node
-            } else {
-              // mis-match: rule does not encompass current node
-              return []
-            }
-            break
+            return isConstantNode(node) ? _bindPlaceholder(bound, rule.name, node) : []
           case 'v':
             // rule matches anything other than a ConstantNode
-            if (!isConstantNode(node)) {
-              res[0].placeholders[rule.name] = node
-            } else {
-              // mis-match: rule does not encompass current node
-              return []
-            }
-            break
+            return !isConstantNode(node) ? _bindPlaceholder(bound, rule.name, node) : []
           case 'vl':
             // rule matches VariableNode
-            if (isVariableNode(node)) {
-              res[0].placeholders[rule.name] = node
-            } else {
-              // mis-match: rule does not encompass current node
-              return []
-            }
-            break
+            return isVariableNode(node) ? _bindPlaceholder(bound, rule.name, node) : []
           case 'cd':
             // rule matches a ConstantNode or unaryMinus-wrapped ConstantNode
-            if (isNumericNode(node)) {
-              res[0].placeholders[rule.name] = node
-            } else {
-              // mis-match: rule does not encompass current node
-              return []
-            }
-            break
+            return isNumericNode(node) ? _bindPlaceholder(bound, rule.name, node) : []
           case 'vd':
             // rule matches anything other than a ConstantNode or unaryMinus-wrapped ConstantNode
-            if (!isNumericNode(node)) {
-              res[0].placeholders[rule.name] = node
-            } else {
-              // mis-match: rule does not encompass current node
-              return []
-            }
-            break
+            return !isNumericNode(node) ? _bindPlaceholder(bound, rule.name, node) : []
           case 'ce':
             // rule matches expressions that have a constant value
-            if (isConstantExpression(node)) {
-              res[0].placeholders[rule.name] = node
-            } else {
-              // mis-match: rule does not encompass current node
-              return []
-            }
-            break
+            return isConstantExpression(node) ? _bindPlaceholder(bound, rule.name, node) : []
           case 've':
             // rule matches expressions that do not have a constant value
-            if (!isConstantExpression(node)) {
-              res[0].placeholders[rule.name] = node
-            } else {
-              // mis-match: rule does not encompass current node
-              return []
-            }
-            break
+            return !isConstantExpression(node) ? _bindPlaceholder(bound, rule.name, node) : []
           default:
             throw new Error('Invalid symbol in rule: ' + rule.name)
         }
@@ -1011,15 +942,11 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
       if (!equal(rule.value, node.value)) {
         return []
       }
+      return [{ placeholders: bound || {} }]
     } else {
       // Some other node was encountered which we aren't prepared for, so no match
       return []
     }
-
-    // It's a match!
-
-    // console.log('_ruleMatch(' + rule.toString() + ', ' + node.toString() + ') found a match')
-    return res
   }
 
   /**
