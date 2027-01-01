@@ -119,6 +119,18 @@ describe('smallerEq', function () {
     assert.strictEqual(smallerEq(unit('101cm'), unit('1m')), false)
   })
 
+  it('should compare two temperature units with an offset correctly', function () {
+    assert.strictEqual(smallerEq(unit('10 degC'), unit('283.15 K')), true)
+    assert.strictEqual(smallerEq(unit('283.15 K'), unit('10 degC')), true)
+    assert.strictEqual(smallerEq(unit('9 degC'), unit('283.15 K')), true)
+    assert.strictEqual(smallerEq(unit('11 degC'), unit('283.15 K')), false)
+    assert.strictEqual(smallerEq(unit('0 degC'), unit('32 degF')), true)
+    assert.strictEqual(smallerEq(unit('0 degC'), unit('31 degF')), false)
+    assert.strictEqual(smallerEq(unit('30 degF'), unit('0 degC')), true)
+    assert.strictEqual(smallerEq(unit('1000 mdegC'), unit('1 degC')), true)
+    assert.strictEqual(smallerEq(unit(bignumber(9), 'degC'), unit(bignumber(283.15), 'K')), true)
+  })
+
   it('should apply configuration option relTol', function () {
     const mymath = math.create()
     assert.strictEqual(mymath.smallerEq(1.01, 1), false)

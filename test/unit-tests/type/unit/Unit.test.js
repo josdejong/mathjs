@@ -193,6 +193,25 @@ describe('Unit', function () {
       assert.strictEqual(new math.Unit(math.complex(3, 0), 'km').equals(new math.Unit(3000, 'm')), true)
       assert.strictEqual(new math.Unit(math.complex(3, 4), 'km').equals(new math.Unit(3000, 'm')), false)
     })
+
+    it('should test whether two units with offsets are equal', function () {
+      assert.strictEqual(new Unit(10, 'degC').equals(new Unit(283.15, 'K')), true)
+      assert.strictEqual(new Unit(10, 'degC').equals(new Unit(10, 'K')), false)
+      assert.strictEqual(new Unit(32, 'degF').equals(new Unit(0, 'degC')), true)
+      assert.strictEqual(new Unit(100, 'degC').equals(new Unit(212, 'degF')), true)
+      assert.strictEqual(new Unit(0, 'degC').equals(new Unit(33, 'degF')), false)
+      assert.strictEqual(new Unit(math.bignumber(10), 'degC').equals(new Unit(math.bignumber(283.15), 'K')), true)
+      assert.strictEqual(new Unit(math.fraction(100), 'degC').equals(new Unit(math.fraction(212), 'degF')), true)
+    })
+
+    it('should test whether prefixed and derived offset units are equal', function () {
+      assert.strictEqual(new Unit(1000, 'mdegC').equals(new Unit(1, 'degC')), true)
+      assert.strictEqual(new Unit(1000, 'mdegC').equals(new Unit(274.15, 'K')), true)
+      assert.strictEqual(new Unit(0, 'degC').equals(new Unit(0, 'mdegC')), true)
+      assert.strictEqual(new Unit(1, 'degC').equals(new Unit(500, 'mdegC')), false)
+      assert.strictEqual(new Unit(10, 'degC/s').equals(new Unit(10, 'K/s')), true)
+      assert.strictEqual(new Unit(10, 'degC/s').equals(new Unit(283.15, 'K/s')), false)
+    })
   })
 
   describe('clone', function () {
@@ -1364,6 +1383,15 @@ describe('Unit', function () {
     it('should apply offset correctly', function () {
       Unit.createUnitSingle('whatsit', { definition: '3.14 kN', offset: 2 })
       assert.strictEqual(new Unit(1, 'whatsit').to('kN').toString(), '9.42 kN')
+    })
+
+    it('should convert a BigNumber offset to a plain number value type', function () {
+      Unit.createUnitSingle('bnOffsetUnit', { definition: '1 m', offset: math.bignumber(2) })
+      const unit1 = new Unit(1, 'bnOffsetUnit')
+      assert.strictEqual(unit1._valueWithOffset(), 3)
+      assert.strictEqual(unit1.equals(new Unit(3, 'm')), true)
+      assert.strictEqual(math.equal(unit1, new Unit(3, 'm')), true)
+      assert.strictEqual(math.compare(unit1, new Unit(4, 'm')), -1)
     })
 
     it('should create new base units', function () {

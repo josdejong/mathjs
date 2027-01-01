@@ -631,7 +631,7 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
    * @return {boolean} true if both units are equal
    */
   Unit.prototype.equals = function (other) {
-    return (this.equalBase(other) && equal(this.value, other.value))
+    return (this.equalBase(other) && equal(this._valueWithOffset(), other._valueWithOffset()))
   }
 
   /**
@@ -790,6 +790,53 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
     const convert = Unit._getNumberConverter(typeOf(typeOfValue))
 
     return convert(1)
+  }
+
+  /**
+   * Return the actual offset of this unit (unit value times nominal offset)
+   * converted to the type of this unit's value.
+   * @memberof Unit
+   * @return {number | Fraction | BigNumber} actual offset
+   * @private
+   */
+  Unit.prototype._offset = function () {
+    if (this._isDerived() || this.units.length === 0 || this.units[0].unit.offset === 0) {
+      return 0
+    }
+    const valueType = this.valueType()
+    const convert = (valueType === 'number' || valueType === 'null' || valueType === 'undefined')
+      ? toNumber
+      : this._numberConverter()
+    const unitValue = convert(this.units[0].unit.value)
+    const nominalOffset = convert(this.units[0].unit.offset)
+    return convert(multiplyScalar(unitValue, nominalOffset))
+  }
+
+  /**
+   * Return the normalized value of this unit including its offset (if any)
+   * @memberof Unit
+   * @return {number | Fraction | BigNumber | null} normalized value with offset applied
+   * @private
+   */
+  Unit.prototype._valueWithOffset = function () {
+    if (this.value === null || this.value === undefined) {
+      return this.value
+    }
+    if (this._isDerived() || this.units.length === 0 || this.units[0].unit.offset === 0) {
+      return this.value
+    }
+    return addScalar(this.value, this._offset())
+  }
+
+  /**
+   * Test whether this unit has the same actual offset as another unit
+   * @memberof Unit
+   * @param {Unit} other
+   * @return {boolean} true if both units have the same actual offset
+   * @private
+   */
+  Unit.prototype._hasSameOffset = function (other) {
+    return equal(this._offset(), other._offset())
   }
 
   /**

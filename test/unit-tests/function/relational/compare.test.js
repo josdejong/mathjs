@@ -4,6 +4,7 @@ import assert from 'assert'
 import math from '../../../../src/defaultInstance.js'
 const bignumber = math.bignumber
 const complex = math.complex
+const fraction = math.fraction
 const matrix = math.matrix
 const sparse = math.sparse
 const unit = math.unit
@@ -118,6 +119,33 @@ describe('compare', function () {
     assert.strictEqual(compare(unit('99cm'), unit('1m')), -1)
     assert.strictEqual(compare(unit('1m'), unit('1m')), 0)
     assert.strictEqual(compare(unit('101cm'), unit('1m')), 1)
+  })
+
+  it('should compare two temperature units with an offset correctly', function () {
+    assert.strictEqual(compare(unit('10 degC'), unit('283.15 K')), 0)
+    assert.strictEqual(compare(unit('283.15 K'), unit('10 degC')), 0)
+    assert.strictEqual(compare(unit('32 degF'), unit('0 degC')), 0)
+    assert.strictEqual(compare(unit('0 degC'), unit('32 degF')), 0)
+    assert.strictEqual(compare(unit('100 degC'), unit('212 degF')), 0)
+    assert.strictEqual(compare(unit('212 degF'), unit('100 degC')), 0)
+    assert.strictEqual(compare(unit('9 degC'), unit('283.15 K')), -1)
+    assert.strictEqual(compare(unit('10 degC'), unit('283.16 K')), -1)
+    assert.strictEqual(compare(unit('11 degC'), unit('283.15 K')), 1)
+    assert.strictEqual(compare(unit('0 degC'), unit('30 degF')), 1)
+
+    assert.deepStrictEqual(compare(unit(bignumber(10), 'degC'), unit(bignumber(283.15), 'K')), bignumber(0))
+    assert.deepStrictEqual(compare(unit(fraction(10), 'degC'), unit(fraction(28315, 100), 'K')), fraction(0))
+    assert.deepStrictEqual(compare(unit(bignumber(32), 'degF'), unit(bignumber(0), 'degC')), bignumber(0))
+    assert.deepStrictEqual(compare(unit(bignumber(212), 'degF'), unit(bignumber(100), 'degC')), bignumber(0))
+  })
+
+  it('should compare prefixed and derived offset units correctly', function () {
+    assert.strictEqual(compare(unit('1000 mdegC'), unit('1 degC')), 0)
+    assert.strictEqual(compare(unit('1000 mdegC'), unit('274.15 K')), 0)
+    assert.strictEqual(compare(unit('0 degC'), unit('0 mdegC')), 0)
+    assert.strictEqual(compare(unit('500 mdegC'), unit('1 degC')), -1)
+    assert.strictEqual(compare(unit('10 degC/s'), unit('10 K/s')), 0)
+    assert.strictEqual(compare(unit('10 degC/s'), unit('283.15 K/s')), -1)
   })
 
   it('should throw an error if comparing a unit with a number', function () {

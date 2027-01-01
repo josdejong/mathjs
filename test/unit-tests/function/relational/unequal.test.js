@@ -134,6 +134,18 @@ describe('unequal', function () {
     // assert.strictEqual(unequal(unit('2.54cm'), unit('1inch')), false); // round-off error :(
   })
 
+  it('should compare two temperature units with an offset correctly', function () {
+    assert.strictEqual(unequal(unit('10 degC'), unit('283.15 K')), false)
+    assert.strictEqual(unequal(unit('10 degC'), unit('10 K')), true)
+    assert.strictEqual(unequal(unit('32 degF'), unit('0 degC')), false)
+    assert.strictEqual(unequal(unit('0 degC'), unit('33 degF')), true)
+    assert.strictEqual(unequal(unit('0 degC'), unit('1 K')), true)
+    assert.strictEqual(unequal(unit('1000 mdegC'), unit('1 degC')), false)
+    assert.strictEqual(unequal(unit('10 degC/s'), unit('10 K/s')), false)
+    assert.strictEqual(unequal(unit('10 degC/s'), unit('283.15 K/s')), true)
+    assert.strictEqual(unequal(unit(bignumber(10), 'degC'), unit(bignumber(283.15), 'K')), false)
+  })
+
   it('should compare null', function () {
     assert.strictEqual(unequal(null, null), false)
     assert.strictEqual(unequal(null, undefined), true)

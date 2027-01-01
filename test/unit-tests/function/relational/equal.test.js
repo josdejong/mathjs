@@ -4,6 +4,7 @@ import assert from 'assert'
 import math from '../../../../src/defaultInstance.js'
 const bignumber = math.bignumber
 const complex = math.complex
+const fraction = math.fraction
 const matrix = math.matrix
 const sparse = math.sparse
 const unit = math.unit
@@ -133,6 +134,36 @@ describe('equal', function () {
     assert.strictEqual(equal(unit('100cm'), unit('1m')), true)
     assert.strictEqual(equal(unit('12inch'), unit('1foot')), true) // round-off error should be no issue
     assert.strictEqual(equal(unit('2.54cm'), unit('1inch')), true) // round-off error should be no issue
+  })
+
+  it('should compare two temperature units with an offset correctly', function () {
+    assert.strictEqual(equal(unit('10 degC'), unit('283.15 K')), true)
+    assert.strictEqual(equal(unit('283.15 K'), unit('10 degC')), true)
+    assert.strictEqual(equal(unit('32 degF'), unit('0 degC')), true)
+    assert.strictEqual(equal(unit('0 degC'), unit('32 degF')), true)
+    assert.strictEqual(equal(unit('100 degC'), unit('212 degF')), true)
+    assert.strictEqual(equal(unit('212 degF'), unit('100 degC')), true)
+    assert.strictEqual(equal(unit('0 degC'), unit('33 degF')), false)
+    assert.strictEqual(equal(unit('0 degC'), unit('1 K')), false)
+
+    assert.strictEqual(equal(unit(bignumber(10), 'degC'), unit(bignumber(283.15), 'K')), true)
+    assert.strictEqual(equal(unit(bignumber(32), 'degF'), unit(bignumber(0), 'degC')), true)
+    assert.strictEqual(equal(unit(fraction(100), 'degC'), unit(fraction(212), 'degF')), true)
+    assert.strictEqual(equal(unit(fraction(32), 'degF'), unit(fraction(0), 'degC')), true)
+
+    assert.strictEqual(math.evaluate('10 degC == 283.15 K'), true)
+    assert.strictEqual(math.evaluate('32 degF == 0 degC'), true)
+    assert.strictEqual(math.evaluate('100 degC == 212 degF'), true)
+  })
+
+  it('should compare units with the same offset using raw values', function () {
+    assert.strictEqual(equal(unit('0 degC'), unit('1e-10 degC')), false)
+    assert.strictEqual(equal(unit('10 degC'), unit('283.15 K')), true)
+    assert.strictEqual(equal(unit('1000 mdegC'), unit('1 degC')), true)
+    assert.strictEqual(equal(unit('1000 mdegC'), unit('274.15 K')), true)
+    assert.strictEqual(equal(unit('0 degC'), unit('0 mdegC')), true)
+    assert.strictEqual(equal(unit('10 degC/s'), unit('10 K/s')), true)
+    assert.strictEqual(equal(unit('10 degC/s'), unit('283.15 K/s')), false)
   })
 
   it('should compare null', function () {
