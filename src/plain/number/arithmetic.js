@@ -95,19 +95,9 @@ export function lcmNumber (a, b) {
     return 0
   }
 
-  // https://en.wikipedia.org/wiki/Euclidean_algorithm
-  // evaluate lcm here inline to reduce overhead
-  let t
-  let x = a
-  let y = b
-  while (y !== 0) {
-    t = y
-    y = x % t
-    x = t
-  }
   // divide before multiplying: a * b can exceed Number.MAX_SAFE_INTEGER
   // and lose precision even when the lcm itself is exactly representable
-  return Math.abs((a / x) * b)
+  return Math.abs((a / gcdNumber(a, b)) * b)
 }
 lcmNumber.signature = n2
 
