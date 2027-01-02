@@ -1228,6 +1228,7 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
 
   /**
    * Helper to handle VA and var units. Aliases of var are formatted as var.
+   * Units are left as they are if the unit to change to was deleted, or if var was overridden.
    * @param {Unit} simp The unit to be normalized
    */
   function handleVAandVarUnits (simp) {
@@ -1236,15 +1237,20 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
       // TODO: Make this better, for example, use relative magnitude of re and im rather than absolute
       isImaginary = Math.abs(simp.value.re) < 1e-14
     }
+    const hasVar = hasOwnProperty(UNITS, 'var') && isVarUnit(UNITS.var)
+    const hasVA = hasOwnProperty(UNITS, 'VA')
     for (const i in simp.units) {
       if (hasOwnProperty(simp.units, i)) {
         if (simp.units[i].unit) {
           const unit = simp.units[i].unit
-          if (unit.name === 'VA' && isImaginary) {
-            simp.units[i].unit = VAR_UNIT
-          } else if (isVarUnit(unit)) {
-            // Only rename aliases, keeping their prefixes: toBest may have restricted those
-            simp.units[i].unit = isImaginary ? { ...unit, name: 'var' } : UNITS.VA
+          if (unit.name === 'VA' && isImaginary && hasVar) {
+            simp.units[i].unit = UNITS.var
+          } else if (isVarUnit(unit) && isImaginary && hasVar) {
+            // Print any spelling as var. Copy the unit instead of using UNITS.var,
+            // because toBest temporarily limits the prefixes of this specific unit.
+            simp.units[i].unit = { ...unit, name: 'var' }
+          } else if (isVarUnit(unit) && !isImaginary && hasVA) {
+            simp.units[i].unit = UNITS.VA
           }
         }
       }
@@ -2812,9 +2818,6 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
       offset: 0
     }
   }
-
-  // The built-in var, also when a user overrides or deletes UNITS.var
-  const VAR_UNIT = UNITS.var
 
   // aliases (formerly plurals)
   // note that ALIASES is only used at creation to create more entries in UNITS by copying the aliased units

@@ -812,11 +812,17 @@ describe('Unit', function () {
       }
     })
 
-    it('should still format aliases of var after deleting var', function () {
+    it('should not format units as var or VA after deleting that unit', function () {
       const math2 = math.create()
       math2.Unit.deleteUnit('var')
-      assert.strictEqual(math2.evaluate('4 VAR').format(), '(4) var')
-      assert.strictEqual(math2.evaluate('4000i VA').format(), '(4) kvar')
+      assert.strictEqual(math2.evaluate('4000i VA').format(), '(4i) kVA')
+      assert.strictEqual(math2.evaluate('4000 VAR').format(), '(4) kVAR')
+      assert.strictEqual(math2.evaluate('4000i VAR').format(), '(-4) kVA')
+
+      const math3 = math.create()
+      math3.Unit.deleteUnit('VA')
+      assert.strictEqual(math3.evaluate('4000 var').format(), '(4) kvar')
+      assert.strictEqual(math3.evaluate('4000i var').format(), '(4i) kvar')
     })
 
     it('should not treat user-defined units as var when overriding var or an alias', function () {
@@ -829,8 +835,8 @@ describe('Unit', function () {
       const math3 = math.create()
       math3.createUnit('var', '1 W', { override: true })
       assert.strictEqual(math3.evaluate('4 var').format(), '4 var')
-      assert.strictEqual(math3.evaluate('4 VAR').format(), '(4) var')
-      assert.strictEqual(math3.evaluate('4000i VA').format(), '(4) kvar')
+      assert.strictEqual(math3.evaluate('4 VAR').format(), '(4) VAR')
+      assert.strictEqual(math3.evaluate('4000i VA').format(), '(4i) kVA')
       assert.strictEqual(math3.evaluate('2 m').format(), '2 m')
       assert.strictEqual(math3.evaluate('abs(-2 m)').format(), '2 m')
     })
