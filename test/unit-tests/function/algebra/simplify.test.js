@@ -141,11 +141,46 @@ describe('simplify', function () {
     simplifyAndCompare('(x^2)^3', 'x^6')
     simplifyAndCompare('2*(x^2)^3', '2*x^6')
 
+    // the power rule only holds for real integer exponents: for other
+    // exponents (x^2)^0.5 is abs(x), not x, and (x*y)^0.5 is not
+    // x^(1/2)*y^(1/2) for negative x and y
+    simplifyAndCompare('(x^2)^0.5', '(x^2)^(1/2)')
+    simplifyAndCompare('(x^2)^(-0.5)', '(x^2)^(-1/2)')
+    simplifyAndCompare('(x^2)^(1/3)', '(x^2)^(1/3)')
+
+    // an integer exponent is fine, so the rule still applies there
+    simplifyAndCompare('(x*y)^2', 'x^2*y^2')
+    simplifyAndCompare('(x^2)^(-1)', 'x^(-2)')
+
     // simplify exponent
     simplifyAndCompare('x^(2+3)', 'x^5')
 
     // right associative
     simplifyAndCompare('x^2^3', 'x^8')
+  })
+
+  it('should not simplify (x^2)^0.5 to x (#3329)', function () {
+    // (x^2)^0.5 is abs(x), so replacing it with x gave the wrong sign for
+    // negative x, and with it the wrong sign of the derivative
+    for (const x of [-3, -1, 0, 1, 3]) {
+      assert.strictEqual(math.simplify('(x^2)^0.5').evaluate({ x }), Math.abs(x))
+    }
+    const derivative = math.derivative(math.simplify('(x^2)^0.5'), 'x')
+    assert.strictEqual(derivative.evaluate({ x: -3 }), -1)
+
+    // (x*y)^0.5 is not x^(1/2)*y^(1/2) for negative x and y
+    assert.strictEqual(math.simplify('(x*y)^0.5').toString(), '(x * y) ^ (1 / 2)')
+
+    // a complex exponent is not an integer either: ((-1)^2)^i = 1, whereas
+    // (-1)^(2i) = e^(-2*pi)
+    assert.strictEqual(math.simplify('(x^2)^i').toString(), '(x ^ 2) ^ i')
+
+    // integer exponents are still combined for other number types as well
+    for (const number of ['BigNumber', 'Fraction']) {
+      const configuredMath = math.create({ number })
+      assert.strictEqual(configuredMath.simplify('(x^2)^3').toString(), 'x ^ 6')
+      assert.strictEqual(configuredMath.simplify('(x*y)^2').toString(), 'x ^ 2 * y ^ 2')
+    }
   })
 
   it('should simplify rational expressions with no symbols to fraction', function () {
@@ -375,6 +410,9 @@ describe('simplify', function () {
     simplifyAndCompare('(x^2)^3', 'x^6')
     simplifyAndCompare('(x^y)^z', 'x^(y*z)')
     simplifyAndCompare('8 * x ^ 9 + 2 * (x ^ 3) ^ 3', '10 * x ^ 9')
+
+    // (x^3)^(1/3) is not x for negative x
+    simplifyAndCompare('(x^3)^(1/3)', '(x^3)^(1/3)')
   })
 
   it('should not run into an infinite recursive loop', function () {
@@ -677,6 +715,14 @@ describe('simplify', function () {
     simplifyAndCompare('x-x', '0', {}, positiveContext)
     simplifyAndCompare('x-2*x', 'x-2*x', {}, positiveContext)
     simplifyAndCompare('+x+abs(x)', '2*x', {}, positiveContext)
+    // with non-negative bases the power laws do hold, so they are applied
+    simplifyAndCompare('(x^2)^0.5', 'x', {}, positiveContext)
+    // checked without simplifyAndCompare: that would add (x*y)^0.5 to
+    // expLibrary, which the value-preservation loop below re-evaluates at
+    // x = y = 2, where x^(1/2)*y^(1/2) is 2.0000000000000004 but (x*y)^0.5 is 2
+    assert.strictEqual(
+      math.simplify('(x*y)^0.5', {}, positiveContext).toString(),
+      'x ^ (1 / 2) * y ^ (1 / 2)')
 
     const id = x => x
     const sel = (x, y, z, w) => z
