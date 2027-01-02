@@ -732,4 +732,19 @@ describe('simplify', function () {
     const ncContext = { multiply: { commutative: false } }
     assert.strictEqual(math.simplify('a * b * b * a', {}, { context: ncContext }).toString(), 'a * b ^ 2 * a')
   })
+
+  it('should not skip non-adjacent duplicate operands when remainder order affects placeholder matching', function () {
+    assert.strictEqual(
+      math.simplify('(1 + x + 1) / (1 + x)', ['(1 + n1) / n1 -> 1']).toString(),
+      '1'
+    )
+    assert.strictEqual(
+      math.simplify('1 + x + 1 + sin(1 + x)', ['1 + n1 + sin(n1) -> 1']).toString(),
+      '1'
+    )
+    assert.strictEqual(
+      math.simplify('(a + b + a) / (a + b)', ['(vl + n1) / n1 -> 1']).toString(),
+      '1'
+    )
+  })
 })

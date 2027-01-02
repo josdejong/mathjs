@@ -661,21 +661,21 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
 
     // Try to match a rule against this node
     let repl = rule.r
-    let matches = _ruleMatch(rule.l, res, mergedContext, false, null, true)[0]
+    let matches = firstMatch(rule.l, res, mergedContext)
 
     // If the rule is associative operator, we can try matching it while allowing additional terms.
     // This allows us to match rules like 'n+n' to the expression '(1+x)+x' or even 'x+1+x' if the operator is commutative.
     if (!matches && rule.expanded) {
       repl = rule.expanded.r
-      matches = _ruleMatch(rule.expanded.l, res, mergedContext, false, null, true)[0]
+      matches = firstMatch(rule.expanded.l, res, mergedContext)
     }
     // Additional, non-commutative context expansion-rules
     if (!matches && rule.expandedNC1) {
       repl = rule.expandedNC1.r
-      matches = _ruleMatch(rule.expandedNC1.l, res, mergedContext, false, null, true)[0]
+      matches = firstMatch(rule.expandedNC1.l, res, mergedContext)
       if (!matches) { // Existence of NC1 implies NC2
         repl = rule.expandedNC2.r
-        matches = _ruleMatch(rule.expandedNC2.l, res, mergedContext, false, null, true)[0]
+        matches = firstMatch(rule.expandedNC2.l, res, mergedContext)
       }
     }
 
@@ -710,90 +710,53 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
     return res
   }
 
-  function _hasSameOpInBound (bound, node) {
-    if (!bound) return false
-    const isOp = node instanceof OperatorNode
-    for (const key in bound) {
-      if (hasOwnProperty(bound, key)) {
-        const val = bound[key]
-        if (isOp) {
-          if (val instanceof OperatorNode && val.op === node.op && val.fn === node.fn) {
-            return true
-          }
-        } else if (val instanceof FunctionNode && val.name === node.name) {
-          return true
-        }
-      }
-    }
-    return false
-  }
-
-  function _dedupeMatches (matches) {
-    if (matches.length <= 1) {
-      return matches
-    }
-    const uniqueSets = []
-    const unique = {}
-    for (let i = 0; i < matches.length; i++) {
-      const s = JSON.stringify(matches[i], replacer)
-      if (!unique[s]) {
-        unique[s] = true
-        uniqueSets.push(matches[i])
-      }
-    }
-    return uniqueSets
-  }
-
-  function _matchArgs (ruleArgs, nodeArgs, context, bound, firstOnly) {
-    let matches = [{ placeholders: bound || {} }]
-    for (let i = 0; i < ruleArgs.length; i++) {
-      const nextMatches = []
-      const childFirstOnly = firstOnly && i === ruleArgs.length - 1
-      for (let m = 0; m < matches.length; m++) {
-        const childRes = _ruleMatch(
-          ruleArgs[i], nodeArgs[i], context, false, matches[m].placeholders, childFirstOnly
-        )
-        if (childRes.length > 0) {
-          if (childFirstOnly) {
-            return [childRes[0]]
-          }
-          for (let k = 0; k < childRes.length; k++) {
-            nextMatches.push(childRes[k])
-          }
-        }
-      }
-      if (nextMatches.length === 0) {
-        return []
-      }
-      matches = nextMatches
-    }
-    return _dedupeMatches(matches)
-  }
-
-  function _bindPlaceholder (bound, name, node) {
-    if (bound && hasOwnProperty(bound, name)) {
-      return _exactMatch(bound[name], node) ? [{ placeholders: bound }] : []
-    }
-    const placeholders = bound ? Object.assign({}, bound) : {}
-    placeholders[name] = node
-    return [{ placeholders }]
-  }
+  /**
+   * A single successful pattern match, mapping each matched wildcard symbol
+   * name in the rule to the corresponding AST node from the target expression.
+   *
+   * @typedef {{ placeholders: Object.<string, Node> }} Match
+   */
 
   /**
-   * Determines whether node matches rule.
+   * Returns the first valid match of `rule` against `node` under `context`,
+   * or `null` if `rule` does not match `node`.
+   *
+   * Used by `applyRule`, which only ever applies the first match found.
    *
    * @param {ConstantNode | SymbolNode | ParenthesisNode | FunctionNode | OperatorNode} rule
    * @param {ConstantNode | SymbolNode | ParenthesisNode | FunctionNode | OperatorNode} node
    * @param {Object} context -- provides assumed properties of operators
-   * @param {Boolean} isSplit -- whether we are in process of splitting an
-   *                    n-ary operator node into possible binary combinations.
-   *                    Defaults to false.
-   * @param {Object | null} bound -- placeholder bindings already established by
-   *                    earlier siblings, used to prune mismatched branches early.
-   * @param {Boolean} firstOnly -- when true, stop after finding the first valid match.
-   * @return {Array<Object>} Information about the match(es), if any exist.
+   * @return {Match | null}
    */
-  function _ruleMatch (rule, node, context, isSplit, bound, firstOnly) {
+  function firstMatch (rule, node, context) {
+    return _ruleMatch(rule, node, context, { firstOnly: true })[0] || null
+  }
+
+  /**
+   * Determines whether `node` matches `rule`, returning all consistent
+   * placeholder bindings (or at most the first match when `options.firstOnly`
+   * is true).
+   *
+   * @param {ConstantNode | SymbolNode | ParenthesisNode | FunctionNode | OperatorNode} rule
+   * @param {ConstantNode | SymbolNode | ParenthesisNode | FunctionNode | OperatorNode} node
+   * @param {Object} context -- provides assumed properties of operators
+   * @param {Object} [options]
+   * @param {Object.<string, Node> | null} [options.bound=null] -- placeholder
+   *                    bindings already established by earlier sibling
+   *                    arguments, used to prune conflicting branches early
+   * @param {boolean} [options.firstOnly=false] -- when true, stop searching as
+   *                    soon as the first valid match is found
+   * @return {Match[]} List of matches, or an empty array if there is no match
+   */
+  function _ruleMatch (rule, node, context, options = {}) {
+    //    console.log('Entering _ruleMatch(' + JSON.stringify(rule) + ', ' + JSON.stringify(node) + ')')
+    //    console.log('rule = ' + rule)
+    //    console.log('node = ' + node)
+
+    //    console.log('Entering _ruleMatch(', rule.toString({parenthesis:'all'}), ', ', node.toString({parenthesis:'all'}), ', ', context, ')')
+    const { bound = null, firstOnly = false } = options
+    let res
+
     if ((rule instanceof OperatorNode && node instanceof OperatorNode) ||
       (rule instanceof FunctionNode && node instanceof FunctionNode)) {
       // If the rule is an OperatorNode or a FunctionNode, then node must match exactly
@@ -807,84 +770,41 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
         }
       }
 
+      const commutative = isCommutative(node, context)
+
       // rule and node match. Search the children of rule and node.
       if ((node.args.length === 1 && rule.args.length === 1) ||
           (!isAssociative(node, context) &&
-           node.args.length === rule.args.length) ||
-          isSplit) {
+           node.args.length === rule.args.length)) {
         // Expect non-associative operators to match exactly,
         // except in any order if operator is commutative
-        const forward = _matchArgs(rule.args, node.args, context, bound, firstOnly)
-        if (forward.length > 0) {
-          return forward
-        }
-        if (!isCommutative(node, context) || // exact match in order needed
-            rule.args.length === 1) { // nothing to commute
+        res = _matchDirectChildren(rule.args, node.args, commutative, context, options)
+        if (res.length === 0) {
           return []
         }
-        if (rule.args.length > 2) {
-          /* Need to generate all permutations and try them.
-           * It's a bit complicated, and unlikely to come up since there
-           * are very few ternary or higher operators. So punt for now.
-           */
-          throw new Error('permuting >2 commutative non-associative rule arguments not yet implemented')
-        }
-        /* Exactly two arguments, try them reversed */
-        return _matchArgs(rule.args, [node.args[1], node.args[0]], context, bound, firstOnly)
       } else if (node.args.length >= 2 && rule.args.length === 2) { // node is flattened, rule is not
-        // Associative operators/functions can be split in different ways so we check if the rule
-        // matches for each of them lazily, returning immediately when firstOnly is set.
-        const makeNode = createMakeNodeFunction(node)
+        // Associative operators/functions can be split in different ways so we
+        // check if the rule matches each binary split lazily and return their
+        // union (stopping after the first match when `firstOnly` is true).
         const splitMatches = []
-        if (isCommutative(node, context)) {
-          const skipDuplicates = !_hasSameOpInBound(bound, node)
-          const seen = skipDuplicates ? [] : null
-          for (let i = 0; i < node.args.length; i++) {
-            const arg = node.args[i]
-            if (seen) {
-              let duplicate = false
-              for (let j = 0; j < seen.length; j++) {
-                if (_exactMatch(seen[j], arg)) {
-                  duplicate = true
-                  break
-                }
-              }
-              if (duplicate) continue
-              seen.push(arg)
+        for (const split of getSplits(node, context)) {
+          const matchSet = _matchDirectChildren(
+            rule.args, split.args, commutative, context, options
+          )
+          if (matchSet.length > 0) {
+            if (firstOnly) {
+              splitMatches.push(matchSet[0])
+              break
             }
-            const rightArgs = node.args.slice(0)
-            rightArgs.splice(i, 1)
-            const right = (rightArgs.length === 1) ? rightArgs[0] : makeNode(rightArgs)
-            const splitNode = makeNode([arg, right])
-            const matchSet = _ruleMatch(rule, splitNode, context, true, bound, firstOnly)
-            if (matchSet.length > 0) {
-              if (firstOnly) {
-                return [matchSet[0]]
-              }
-              for (let k = 0; k < matchSet.length; k++) {
-                splitMatches.push(matchSet[k])
-              }
-            }
-          }
-        } else {
-          // Keep order, but try all parenthesizations
-          for (let i = 1; i < node.args.length; i++) {
-            const left = (i > 1) ? makeNode(node.args.slice(0, i)) : node.args[0]
-            const rightArgs = node.args.slice(i)
-            const right = (rightArgs.length === 1) ? rightArgs[0] : makeNode(rightArgs)
-            const splitNode = makeNode([left, right])
-            const matchSet = _ruleMatch(rule, splitNode, context, true, bound, firstOnly)
-            if (matchSet.length > 0) {
-              if (firstOnly) {
-                return [matchSet[0]]
-              }
-              for (let k = 0; k < matchSet.length; k++) {
-                splitMatches.push(matchSet[k])
-              }
+            for (let k = 0; k < matchSet.length; k++) {
+              splitMatches.push(matchSet[k])
             }
           }
         }
-        return splitMatches
+        if (splitMatches.length === 0) {
+          return []
+        }
+        res = splitMatches
       } else if (rule.args.length > 2) {
         throw Error('Unexpected non-binary associative function: ' + rule.toString())
       } else {
@@ -903,50 +823,262 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
         if (rule.name !== node.name) {
           return []
         }
-        return [{ placeholders: bound || {} }]
+        res = [{ placeholders: bound || {} }]
       } else {
         // wildcards are composed of up to two alphabetic or underscore characters
         switch (rule.name[1] >= 'a' && rule.name[1] <= 'z' ? rule.name.substring(0, 2) : rule.name[0]) {
           case 'n':
           case '_p':
             // rule matches _anything_, so assign this node to the rule.name placeholder
-            return _bindPlaceholder(bound, rule.name, node)
+            break
           case 'c':
           case 'cl':
             // rule matches a ConstantNode
-            return isConstantNode(node) ? _bindPlaceholder(bound, rule.name, node) : []
+            if (!isConstantNode(node)) {
+              return []
+            }
+            break
           case 'v':
             // rule matches anything other than a ConstantNode
-            return !isConstantNode(node) ? _bindPlaceholder(bound, rule.name, node) : []
+            if (isConstantNode(node)) {
+              return []
+            }
+            break
           case 'vl':
             // rule matches VariableNode
-            return isVariableNode(node) ? _bindPlaceholder(bound, rule.name, node) : []
+            if (!isVariableNode(node)) {
+              return []
+            }
+            break
           case 'cd':
             // rule matches a ConstantNode or unaryMinus-wrapped ConstantNode
-            return isNumericNode(node) ? _bindPlaceholder(bound, rule.name, node) : []
+            if (!isNumericNode(node)) {
+              return []
+            }
+            break
           case 'vd':
             // rule matches anything other than a ConstantNode or unaryMinus-wrapped ConstantNode
-            return !isNumericNode(node) ? _bindPlaceholder(bound, rule.name, node) : []
+            if (isNumericNode(node)) {
+              return []
+            }
+            break
           case 'ce':
             // rule matches expressions that have a constant value
-            return isConstantExpression(node) ? _bindPlaceholder(bound, rule.name, node) : []
+            if (!isConstantExpression(node)) {
+              return []
+            }
+            break
           case 've':
             // rule matches expressions that do not have a constant value
-            return !isConstantExpression(node) ? _bindPlaceholder(bound, rule.name, node) : []
+            if (isConstantExpression(node)) {
+              return []
+            }
+            break
           default:
             throw new Error('Invalid symbol in rule: ' + rule.name)
         }
+        const match = _bindPlaceholder(bound, rule.name, node)
+        if (!match) {
+          return []
+        }
+        res = [match]
       }
     } else if (rule instanceof ConstantNode) {
       // Literal constant must match exactly
       if (!equal(rule.value, node.value)) {
         return []
       }
-      return [{ placeholders: bound || {} }]
+      res = [{ placeholders: bound || {} }]
     } else {
       // Some other node was encountered which we aren't prepared for, so no match
       return []
     }
+
+    // It's a match!
+
+    // console.log('_ruleMatch(' + rule.toString() + ', ' + node.toString() + ') found a match')
+    return res
+  }
+
+  /**
+   * Lazily generate binary combinations of a flattened associative node:
+   *
+   * - If `node` is commutative, pair each single argument on the left with a
+   *   node containing the remaining arguments (in their original order) on the
+   *   right, e.g. `+(node1, node2, node3)` yields:
+   *     `+(node1, +(node2, node3))`
+   *     `+(node2, +(node1, node3))`
+   *     `+(node3, +(node1, node2))`
+   *   Adjacent identical arguments (`_exactMatch(args[i - 1], args[i])`) are
+   *   skipped because splicing out either copy produces the exact same binary
+   *   tree (with `right` preserving the exact same argument order).
+   *   Non-adjacent duplicates are not skipped because splicing them out leaves
+   *   `right` in different argument orders, which matters for order-sensitive
+   *   `_exactMatch` placeholder comparisons.
+   *
+   * - If `node` is non-commutative, keep argument order and yield all binary
+   *   parenthesizations `(prefix, suffix)`, e.g. `*(node1, node2, node3)` yields:
+   *     `*(node1, *(node2, node3))`
+   *     `*(*(node1, node2), node3)`
+   *
+   * @param {OperatorNode | FunctionNode} node
+   * @param {Object} context -- provides assumed properties of operators
+   * @yields {OperatorNode | FunctionNode} Binary node representing one split
+   */
+  function * getSplits (node, context) {
+    const makeNode = createMakeNodeFunction(node)
+    if (isCommutative(node, context)) {
+      for (let i = 0; i < node.args.length; i++) {
+        const arg = node.args[i]
+        if (i > 0 && _exactMatch(node.args[i - 1], arg)) {
+          continue
+        }
+        const rightArgs = node.args.slice(0)
+        rightArgs.splice(i, 1)
+        const right = (rightArgs.length === 1) ? rightArgs[0] : makeNode(rightArgs)
+        yield makeNode([arg, right])
+      }
+    } else {
+      // Keep order, but try all parenthesizations
+      for (let i = 1; i < node.args.length; i++) {
+        const left = (i > 1) ? makeNode(node.args.slice(0, i)) : node.args[0]
+        const rightArgs = node.args.slice(i)
+        const right = (rightArgs.length === 1) ? rightArgs[0] : makeNode(rightArgs)
+        yield makeNode([left, right])
+      }
+    }
+  }
+
+  /**
+   * Match equal-length argument lists `ruleArgs` and `nodeArgs` directly
+   * (without associative re-splitting): first in forward order, and if that
+   * fails on a binary commutative operator/function, in reversed order.
+   *
+   * Used both for non-associative/unary nodes and for each binary split
+   * yielded by `getSplits`.
+   *
+   * @param {Node[]} ruleArgs
+   * @param {Node[]} nodeArgs -- must have the same length as `ruleArgs`
+   * @param {boolean} commutative -- whether the enclosing operator commutes
+   * @param {Object} context -- provides assumed properties of operators
+   * @param {{ bound?: Object.<string, Node> | null, firstOnly?: boolean }} options
+   * @return {Match[]}
+   */
+  function _matchDirectChildren (ruleArgs, nodeArgs, commutative, context, options) {
+    const forward = _matchArgs(ruleArgs, nodeArgs, context, options)
+    if (forward.length > 0) {
+      return forward
+    }
+    if (!commutative || // exact match in order needed
+        ruleArgs.length === 1) { // nothing to commute
+      return []
+    }
+    if (ruleArgs.length > 2) {
+      /* Need to generate all permutations and try them.
+       * It's a bit complicated, and unlikely to come up since there
+       * are very few ternary or higher operators. So punt for now.
+       */
+      throw new Error('permuting >2 commutative non-associative rule arguments not yet implemented')
+    }
+    /* Exactly two arguments, try them reversed */
+    return _matchArgs(ruleArgs, [nodeArgs[1], nodeArgs[0]], context, options)
+  }
+
+  /**
+   * Match `ruleArgs[i]` against `nodeArgs[i]` sequentially from left to right,
+   * threading placeholder bindings established by earlier arguments into later
+   * ones so conflicting wildcard bindings are pruned immediately instead of
+   * building and filtering a full Cartesian product of child matches.
+   *
+   * Note that `firstOnly` can only be forwarded on the final argument
+   * (`i === ruleArgs.length - 1`): for earlier arguments, all candidate
+   * bindings must be retained in case the first candidate conflicts with a
+   * later sibling argument.
+   *
+   * @param {Node[]} ruleArgs
+   * @param {Node[]} nodeArgs -- must have the same length as `ruleArgs`
+   * @param {Object} context -- provides assumed properties of operators
+   * @param {{ bound?: Object.<string, Node> | null, firstOnly?: boolean }} [options]
+   * @return {Match[]} Deduplicated list of consistent matches
+   */
+  function _matchArgs (ruleArgs, nodeArgs, context, options = {}) {
+    const { bound = null, firstOnly = false } = options
+    let matches = [{ placeholders: bound || {} }]
+    for (let i = 0; i < ruleArgs.length; i++) {
+      const nextMatches = []
+      const childFirstOnly = firstOnly && i === ruleArgs.length - 1
+      for (let m = 0; m < matches.length; m++) {
+        const childRes = _ruleMatch(ruleArgs[i], nodeArgs[i], context, {
+          bound: matches[m].placeholders,
+          firstOnly: childFirstOnly
+        })
+        if (childRes.length > 0) {
+          if (childFirstOnly) {
+            return [childRes[0]]
+          }
+          for (let k = 0; k < childRes.length; k++) {
+            nextMatches.push(childRes[k])
+          }
+        }
+      }
+      if (nextMatches.length === 0) {
+        return []
+      }
+      matches = nextMatches
+    }
+    return _dedupeMatches(matches)
+  }
+
+  /**
+   * Bind wildcard symbol `name` to `node`, verifying consistency against any
+   * existing bindings in `bound` via `_exactMatch`.
+   *
+   * Does not mutate `bound`, so backtracking sibling branches can safely share
+   * incoming binding objects.
+   *
+   * @param {Object.<string, Node> | null} bound -- existing placeholder bindings, if any
+   * @param {string} name -- wildcard symbol name (e.g. `'n1'`, `'vd'`, `'_p0'`)
+   * @param {Node} node -- AST node matched by the wildcard
+   * @return {Match | null} Extended match object, or `null` if `name` is
+   *                    already bound to a non-matching node
+   */
+  function _bindPlaceholder (bound, name, node) {
+    if (bound && hasOwnProperty(bound, name)) {
+      return _exactMatch(bound[name], node) ? { placeholders: bound } : null
+    }
+    const placeholders = bound ? Object.assign({}, bound) : {}
+    placeholders[name] = node
+    return { placeholders }
+  }
+
+  /**
+   * Remove duplicate `Match` entries from `matches`, preserving first-seen
+   * order.
+   *
+   * Each entry has the shape `{ placeholders: Object.<string, Node> }`. Because
+   * `_ruleMatch` always traverses rule wildcards in left-to-right tree order of
+   * `rule` (even when `node` arguments are commuted), `placeholders` keys are
+   * inserted in a deterministic order and `JSON.stringify(match, replacer)`
+   * serves as a stable structural key (matching the preexisting
+   * `mergeChildMatches` deduplication).
+   *
+   * @param {Match[]} matches
+   * @return {Match[]}
+   */
+  function _dedupeMatches (matches) {
+    if (matches.length <= 1) {
+      return matches
+    }
+    const uniqueSets = []
+    const seen = new Set()
+    for (let i = 0; i < matches.length; i++) {
+      const s = JSON.stringify(matches[i], replacer)
+      if (!seen.has(s)) {
+        seen.add(s)
+        uniqueSets.push(matches[i])
+      }
+    }
+    return uniqueSets
   }
 
   /**
