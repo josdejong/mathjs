@@ -12,16 +12,17 @@
  * @param {(number) -> number} numberLog  the logarithm function for numbers
  * @param {ConfigurationObject} config  the mathjs configuration
  * @param {(number) -> Complex} cplx  the associated Complex log
- * @returns {(bigint) -> number}   the corresponding logarithm for bigints
+ * @returns {(bigint) -> number | Complex}   the corresponding logarithm for bigints
  */
 export function promoteLogarithm (log16, numberLog, config, cplx) {
   return function (b) {
+    if (b === 0n) return -Infinity
     if (b > 0 || config.predictable) {
-      if (b <= 0) return NaN
+      if (b < 0) return NaN
       const s = b.toString(16)
       const s15 = s.substring(0, 15)
       return log16 * (s.length - s15.length) + numberLog(Number('0x' + s15))
     }
-    return cplx(b.toNumber())
+    return cplx(Number(b))
   }
 }

@@ -86,6 +86,14 @@ describe('log2', function () {
     assert.strictEqual(log2(two70), 70)
   })
 
+  it('should return the complex log base two of a negative bigint', function () {
+    assert.deepStrictEqual(log2(-8n), log2(-8))
+    approxDeepEqual(log2(-8), complex(3, Math.PI / Math.LN2))
+    assert(isNaN(mathPredictable.log2(-8n)))
+    assert.strictEqual(log2(0n), -Infinity)
+    assert.strictEqual(mathPredictable.log2(0n), -Infinity)
+  })
+
   it('should throw an error when used on a unit', function () {
     assert.throws(function () { log2(unit('5cm')) })
   })

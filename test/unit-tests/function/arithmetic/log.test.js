@@ -117,6 +117,14 @@ describe('log', function () {
     approxDeepEqual(log(ten16), 16 * log(10n))
   })
 
+  it('should return the complex log of a negative bigint', function () {
+    assert.deepStrictEqual(log(-8n), log(-8))
+    approxDeepEqual(log(-8), complex(Math.log(8), Math.PI))
+    assert(isNaN(mathPredictable.log(-8n)))
+    assert.strictEqual(log(0n), -Infinity)
+    assert.strictEqual(mathPredictable.log(0n), -Infinity)
+  })
+
   it('should throw an error when used on a unit', function () {
     assert.throws(function () { log(unit('5cm')) })
   })
