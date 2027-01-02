@@ -1,4 +1,4 @@
-import { isParenthesisNode } from '../../utils/is.js'
+import { isBigNumber, isFraction, isParenthesisNode } from '../../utils/is.js'
 import { isConstantNode, isVariableNode, isNumericNode, isConstantExpression } from './simplify/wildcards.js'
 import { factory } from '../../utils/factory.js'
 import { createUtil } from './simplify/util.js'
@@ -99,6 +99,9 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
    * - imposeContext - gives a context object, as in the 'context' option to
    *     simplify. Any settings specified will override the incoming context
    *     for all matches of this rule.
+   * - test - a predicate that receives the placeholders matched by the left
+   *     pattern and the context in effect for the match, and returns whether
+   *     the rule may be applied to that match
    *
    * For more details on the theory, see:
    *
@@ -208,6 +211,60 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
     // version: false,
   }
 
+  /**
+   * Test whether a value is a real integer, like `3` or `-2`, but not `0.5`,
+   * `1/3` or a complex number.
+   *
+   * @param {*} value
+   * @return {boolean}
+   */
+  function isRealInteger (value) {
+    if (typeof value === 'number') {
+      return Number.isInteger(value)
+    }
+    if (isBigNumber(value)) {
+      return value.isInteger()
+    }
+    if (isFraction(value)) {
+      return value.d === 1
+    }
+    return false // complex numbers and other types are not real integers
+  }
+
+  /**
+   * Test whether a power law rule may be applied with the given exponent.
+   *
+   * The laws `(n^n1)^n2 = n^(n1*n2)` and `(n1*n2)^n3 = n1^n3 * n2^n3` hold for
+   * every real integer exponent, but not for other exponents when a base can be
+   * negative: `(x^2)^0.5` equals `abs(x)`, not `x`, and `(x*y)^0.5` is not
+   * `x^(1/2)*y^(1/2)` when both `x` and `y` are negative. Complex exponents are
+   * not covered either: with the principal branch mathjs uses,
+   * `((-1)^2)^i = 1` whereas `(-1)^(2i) = e^(-2*pi)`. So the laws are only
+   * applied when the exponent evaluates to a real integer, or when the context
+   * states that `abs` is trivial, i.e. that all values involved are
+   * non-negative, as `simplify.positiveContext` does.
+   *
+   * An exponent that cannot be evaluated, like the `y` in `(x^2)^y`, is
+   * symbolic: there the rule keeps being applied, as the default context is
+   * permissive about symbolic exponents.
+   *
+   * @param {Node} exponent
+   * @param {Object} context
+   * @return {boolean}
+   */
+  function isValidPowerExponent (exponent, context) {
+    if (hasProperty('abs', 'trivial', context)) {
+      return true // values are non-negative, so the power laws hold
+    }
+    let value
+    try {
+      value = exponent.evaluate()
+    } catch (err) {
+      return true // symbolic exponent
+    }
+    return isRealInteger(value)
+  }
+
   // Array of strings, used to build the ruleSet.
   // Each l (left side) and r (right side) are parsed by
   // the expression parser into a node tree.
@@ -258,7 +315,8 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
     { l: 'n/n1', r: 'n*n1^-1' },
     {
       s: '(n1*n2)^n3 -> n1^n3 * n2^n3',
-      assuming: { multiply: { commutative: true } }
+      assuming: { multiply: { commutative: true } },
+      test: (placeholders, context) => isValidPowerExponent(placeholders.n3, context)
     },
     {
       s: '(n1*n2)^(-1) -> n2^(-1) * n1^(-1)',
@@ -268,7 +326,8 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
     // expand nested exponentiation
     {
       s: '(n ^ n1) ^ n2 -> n ^ (n1 * n2)',
-      assuming: { divide: { total: true } } // 1/(1/n) = n needs 1/n to exist
+      assuming: { divide: { total: true } }, // 1/(1/n) = n needs 1/n to exist
+      test: (placeholders, context) => isValidPowerExponent(placeholders.n2, context)
     },
 
     // collect like factors; into a sum, only do this for nonconstants
@@ -430,7 +489,7 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
     }
     newRule.l = removeParens(parse(newRule.l))
     newRule.r = removeParens(parse(newRule.r))
-    for (const prop of ['imposeContext', 'repeat', 'assuming']) {
+    for (const prop of ['imposeContext', 'repeat', 'assuming', 'test']) {
       if (prop in ruleObject) {
         newRule[prop] = ruleObject[prop]
       }
@@ -680,6 +739,11 @@ export const createSimplify = /* #__PURE__ */ factory(name, dependencies, (
     }
 
     if (matches) {
+      // check the additional condition of the rule, if any, for this match
+      if (rule.test && !rule.test(matches.placeholders, mergedContext)) {
+        return res
+      }
+
       // const before = res.toString({parenthesis: 'all'})
 
       // Create a new node by cloning the rhs of the matched rule
