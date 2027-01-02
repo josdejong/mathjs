@@ -717,4 +717,34 @@ describe('simplify', function () {
     assert(!isNaN(posex.evaluate(zeroes)))
     assert.notEqual(expr.evaluate(zeroes), posex.evaluate(zeroes))
   })
+
+  it('should simplify long flat sums, products, and derivatives without excessive blowup (#3908)', function () {
+    const sum81 = 'x' + '+x'.repeat(80)
+    assert.strictEqual(math.simplify(sum81).toString(), '81 * x')
+
+    const prod61 = 'x' + '*x'.repeat(60)
+    assert.strictEqual(math.simplify(prod61).toString(), 'x ^ 61')
+
+    const prod41 = 'x' + '*x'.repeat(40)
+    assert.strictEqual(math.derivative(prod41, 'x').toString(), '41 * x ^ 40')
+
+    // Non-commutative associative expressions should still collect adjacent powers
+    const ncContext = { multiply: { commutative: false } }
+    assert.strictEqual(math.simplify('a * b * b * a', {}, { context: ncContext }).toString(), 'a * b ^ 2 * a')
+  })
+
+  it('should not skip non-adjacent duplicate operands when remainder order affects placeholder matching', function () {
+    assert.strictEqual(
+      math.simplify('(1 + x + 1) / (1 + x)', ['(1 + n1) / n1 -> 1']).toString(),
+      '1'
+    )
+    assert.strictEqual(
+      math.simplify('1 + x + 1 + sin(1 + x)', ['1 + n1 + sin(n1) -> 1']).toString(),
+      '1'
+    )
+    assert.strictEqual(
+      math.simplify('(a + b + a) / (a + b)', ['(vl + n1) / n1 -> 1']).toString(),
+      '1'
+    )
+  })
 })
