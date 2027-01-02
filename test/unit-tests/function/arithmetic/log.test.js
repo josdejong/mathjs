@@ -118,8 +118,8 @@ describe('log', function () {
   })
 
   it('should return the complex log of a negative bigint', function () {
-    approxDeepEqual(log(-8n), log(-8))
-    approxDeepEqual(log(-8n), complex(Math.log(8), Math.PI))
+    assert.deepStrictEqual(log(-8n), log(-8))
+    approxDeepEqual(log(-8), complex(Math.log(8), Math.PI))
     assert(isNaN(mathPredictable.log(-8n)))
     assert.strictEqual(log(0n), -Infinity)
     assert.strictEqual(mathPredictable.log(0n), -Infinity)
