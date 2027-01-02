@@ -816,7 +816,7 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
     }
 
     for (const i in ret.units) {
-      if (ret.units[i].unit.name === 'VA' || ret.units[i].unit.name === 'VAR') {
+      if (ret.units[i].unit.name === 'VA' || isVarUnit(ret.units[i].unit)) {
         ret.units[i].unit = UNITS.W
       }
     }
@@ -1199,8 +1199,8 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
       ? unit.clone()
       : unit.simplify()
 
-    // Apply some custom logic for handling VA and VAR. The goal is to express the value of the unit as a real value, if possible. Otherwise, use a real-valued unit instead of a complex-valued one.
-    handleVAandVARUnits(simp)
+    // Apply some custom logic for handling VA and var. The goal is to express the value of the unit as a real value, if possible. Otherwise, use a real-valued unit instead of a complex-valued one.
+    handleVAandVarUnits(simp)
     // Now apply the best prefix
     // Units must have only one unit and not have the fixPrefix flag set
     applyBestPrefixIfNeeded(simp, options.offset)
@@ -1216,21 +1216,40 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
   }
 
   /**
-   * Helper to handle VA and VAR units
+   * Test whether a unit is var (volt-ampere reactive) or one of its aliases.
+   * var is the imaginary unit of power. It is recognized by its definition rather
+   * than by name, since aliases are copies with the same definition but another name.
+   * @param {Object} unit An entry of UNITS
+   * @return {boolean}
+   */
+  function isVarUnit (unit) {
+    return unit.base === BASE_UNITS.POWER && unit.value === Complex.I
+  }
+
+  /**
+   * Helper to handle VA and var units. Aliases of var are formatted as var.
+   * Units are left as they are if the unit to change to was deleted, or if var was overridden.
    * @param {Unit} simp The unit to be normalized
    */
-  function handleVAandVARUnits (simp) {
+  function handleVAandVarUnits (simp) {
     let isImaginary = false
     if (typeof (simp.value) !== 'undefined' && simp.value !== null && isComplex(simp.value)) {
       // TODO: Make this better, for example, use relative magnitude of re and im rather than absolute
       isImaginary = Math.abs(simp.value.re) < 1e-14
     }
+    const hasVar = hasOwnProperty(UNITS, 'var') && isVarUnit(UNITS.var)
+    const hasVA = hasOwnProperty(UNITS, 'VA')
     for (const i in simp.units) {
       if (hasOwnProperty(simp.units, i)) {
         if (simp.units[i].unit) {
-          if (simp.units[i].unit.name === 'VA' && isImaginary) {
-            simp.units[i].unit = UNITS.VAR
-          } else if (simp.units[i].unit.name === 'VAR' && !isImaginary) {
+          const unit = simp.units[i].unit
+          if (unit.name === 'VA' && isImaginary && hasVar) {
+            simp.units[i].unit = UNITS.var
+          } else if (isVarUnit(unit) && isImaginary && hasVar) {
+            // Print any spelling as var. Copy the unit instead of using UNITS.var,
+            // because toBest temporarily limits the prefixes of this specific unit.
+            simp.units[i].unit = { ...unit, name: 'var' }
+          } else if (isVarUnit(unit) && !isImaginary && hasVA) {
             simp.units[i].unit = UNITS.VA
           }
         }
@@ -2564,8 +2583,8 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
     },
 
     // Electrical power units
-    VAR: {
-      name: 'VAR',
+    var: {
+      name: 'var',
       base: BASE_UNITS.POWER,
       prefixes: PREFIXES.SHORT,
       value: Complex.I,
@@ -2897,6 +2916,9 @@ export const createUnitClass = /* #__PURE__ */ factory(name, dependencies, ({
     BTUs: 'BTU',
     watts: 'watt',
     joules: 'joule',
+    VAR: 'var',
+    Var: 'var',
+    VAr: 'var',
 
     amperes: 'ampere',
     amps: 'ampere',

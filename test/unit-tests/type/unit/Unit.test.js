@@ -780,17 +780,65 @@ describe('Unit', function () {
       assert.strictEqual(new Unit(math.complex(-2, 4.5), 'mm').format(14), '(-2 + 4.5i) mm')
     })
 
-    it('should format units with VA and VAR correctly', function () {
-      assert.strictEqual(math.evaluate('4000 VAR + 3000 VA').format(), '(3 + 4i) kVA')
-      assert.strictEqual(math.evaluate('3000 VA + 4000 VAR').format(), '(3 + 4i) kVA')
-      assert.strictEqual(math.evaluate('4000 VAR').format(), '(4) kVAR')
-      assert.strictEqual(math.evaluate('4000i VA').format(), '(4) kVAR')
-      assert.strictEqual(math.evaluate('4000i VAR').format(), '(-4) kVA')
-      assert.strictEqual(math.evaluate('abs(4000 VAR + 3000 VA)').format(), '5 kW')
-      assert.strictEqual(math.evaluate('abs(3000 VA + 4000 VAR)').format(), '5 kW')
-      assert.strictEqual(math.evaluate('abs(4000 VAR)').format(), '4 kW')
+    it('should format units with VA and var correctly', function () {
+      assert.strictEqual(math.evaluate('4000 var + 3000 VA').format(), '(3 + 4i) kVA')
+      assert.strictEqual(math.evaluate('3000 VA + 4000 var').format(), '(3 + 4i) kVA')
+      assert.strictEqual(math.evaluate('4000 var').format(), '(4) kvar')
+      assert.strictEqual(math.evaluate('4000i VA').format(), '(4) kvar')
+      assert.strictEqual(math.evaluate('4000i var').format(), '(-4) kVA')
+      assert.strictEqual(math.evaluate('abs(4000 var + 3000 VA)').format(), '5 kW')
+      assert.strictEqual(math.evaluate('abs(3000 VA + 4000 var)').format(), '5 kW')
+      assert.strictEqual(math.evaluate('abs(4000 var)').format(), '4 kW')
       assert.strictEqual(math.evaluate('abs(4000i VA)').format(), '4 kW')
-      assert.strictEqual(math.evaluate('abs(4000i VAR)').format(), '4 kW')
+      assert.strictEqual(math.evaluate('abs(4000i var)').format(), '4 kW')
+    })
+
+    it('should treat alternative spellings of var the same as var', function () {
+      for (const name of ['VAR', 'Var', 'VAr']) {
+        assert(math.unit(4000, name).equals(math.unit(4000, 'var')))
+        assert.strictEqual(math.evaluate(`4 k${name}`).format(), '(4) kvar')
+        assert.strictEqual(math.evaluate(`4000 ${name}`).format(), '(4) kvar')
+        assert.strictEqual(math.evaluate(`4000i ${name}`).format(), '(-4) kVA')
+        assert.strictEqual(math.evaluate(`4000 ${name} + 3000 VA`).format(), '(3 + 4i) kVA')
+        assert.strictEqual(math.evaluate(`abs(4000 ${name})`).format(), '4 kW')
+        assert.strictEqual(math.evaluate(`abs(4000i ${name})`).format(), '4 kW')
+      }
+    })
+
+    it('should respect the units passed to toBest for all spellings of var', function () {
+      for (const name of ['var', 'VAR', 'Var', 'VAr']) {
+        assert.strictEqual(math.evaluate(`toBest(4000000 ${name}, [${name}, k${name}])`).format(), '(4000) kvar')
+        assert.strictEqual(math.evaluate(`toBest(4 ${name}, [k${name}])`).format(), '(0.004) kvar')
+      }
+    })
+
+    it('should not format units as var or VA after deleting that unit', function () {
+      const math2 = math.create()
+      math2.Unit.deleteUnit('var')
+      assert.strictEqual(math2.evaluate('4000i VA').format(), '(4i) kVA')
+      assert.strictEqual(math2.evaluate('4000 VAR').format(), '(4) kVAR')
+      assert.strictEqual(math2.evaluate('4000i VAR').format(), '(-4) kVA')
+
+      const math3 = math.create()
+      math3.Unit.deleteUnit('VA')
+      assert.strictEqual(math3.evaluate('4000 var').format(), '(4) kvar')
+      assert.strictEqual(math3.evaluate('4000i var').format(), '(4i) kvar')
+    })
+
+    it('should not treat user-defined units as var when overriding var or an alias', function () {
+      const math2 = math.create()
+      math2.createUnit('VAR', '5 W', { override: true })
+      assert.strictEqual(math2.evaluate('4 VAR').format(), '4 VAR')
+      assert.strictEqual(math2.evaluate('abs(4 VAR)').format(), '4 VAR')
+      assert.strictEqual(math2.evaluate('4 var').format(), '(4) var')
+
+      const math3 = math.create()
+      math3.createUnit('var', '1 W', { override: true })
+      assert.strictEqual(math3.evaluate('4 var').format(), '4 var')
+      assert.strictEqual(math3.evaluate('4 VAR').format(), '(4) VAR')
+      assert.strictEqual(math3.evaluate('4000i VA').format(), '(4i) kVA')
+      assert.strictEqual(math3.evaluate('2 m').format(), '2 m')
+      assert.strictEqual(math3.evaluate('abs(-2 m)').format(), '2 m')
     })
 
     it('should ignore properties in Object.prototype when finding the best prefix', function () {
